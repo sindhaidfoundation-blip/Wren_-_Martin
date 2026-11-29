@@ -105,6 +105,48 @@ test("legacy timed exam data is migrated and expired deadlines remain submit-rea
   assert.equal(restored.quizSession.certificateId, "WM-LEGACY");
 });
 
+test("older exam sessions restore their original question prefix after lessons are appended", () => {
+  const expandedCourse = [
+    ...fullCourseQuestions,
+    { q: "A newly added question", options: ["A", "B"], answer: 0, why: "New content." }
+  ];
+  const restored = restoreProgress({
+    quizSession: {
+      type: "exam",
+      deadline: 9000,
+      totalQuestions: fullCourseQuestions.length,
+      answers: { "0": 1 }
+    }
+  }, lessonIds, expandedCourse);
+
+  assert.equal(restored.quizSession.questions.length, fullCourseQuestions.length);
+  assert.equal(restored.quizSession.questions[0].q, fullCourseQuestions[0].q);
+  assert.deepEqual(restored.quizSession.answers, { 0: 1 });
+});
+
+test("exam snapshots preserve their exact questions when the course bank changes", () => {
+  const savedQuestion = {
+    q: "Saved exam question",
+    options: ["First", "Second"],
+    answer: 1,
+    why: "The saved explanation remains attached."
+  };
+  const restored = restoreProgress({
+    quizSession: {
+      type: "exam",
+      deadline: 9000,
+      totalQuestions: 1,
+      questions: [savedQuestion],
+      answers: { "0": 1 }
+    }
+  }, lessonIds, fullCourseQuestions);
+
+  assert.equal(restored.quizSession.questions.length, 1);
+  assert.equal(restored.quizSession.questions[0].q, savedQuestion.q);
+  assert.equal(restored.quizSession.questions[0].why, savedQuestion.why);
+  assert.deepEqual(restored.quizSession.answers, { 0: 1 });
+});
+
 test("stale exam sessions and malformed quiz questions are discarded", () => {
   const staleExam = restoreProgress({
     quizSession: { type: "exam", deadline: 5000, totalQuestions: 99, answers: {} }
