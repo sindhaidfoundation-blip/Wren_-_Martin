@@ -4,8 +4,7 @@ import { getAdsSdkIfAllowed } from "./adsRuntime";
 const PRODUCTION_INTERSTITIAL_ID = "ca-app-pub-4568292017940942/1808601103";
 
 const InterstitialAdManager = forwardRef(function InterstitialAdManager(_props, ref) {
-  const [adInstance, setAdInstance] = useState(null);
-  const [loaded, setLoaded] = useState(false);
+    const [loaded, setLoaded] = useState(false);
   const adRef = useRef(null);
 
   useEffect(() => {
@@ -37,7 +36,6 @@ const InterstitialAdManager = forwardRef(function InterstitialAdManager(_props, 
           console.warn("AdMob interstitial failed:", { code: error?.code, message: error?.message });
         });
 
-        setAdInstance(interstitial);
         interstitial.load();
       } catch (error) {
         console.warn("Could not prepare the AdMob interstitial.", error);
