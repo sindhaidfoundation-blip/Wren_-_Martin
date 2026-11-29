@@ -171,9 +171,23 @@ function restoreQuizSession(rawSession, validLessonIds, fullCourseQuestions) {
     if (
       !Number.isFinite(rawSession.deadline) ||
       !Number.isInteger(rawSession.totalQuestions) ||
-      rawSession.totalQuestions !== fullCourseQuestions.length
+      rawSession.totalQuestions < 1 ||
+      rawSession.totalQuestions > 500
     ) return null;
-    questions = fullCourseQuestions.map(question => sanitizeQuestion(question, validLessonIds));
+
+    // Prefer the saved exam snapshot so a later lesson-bank expansion cannot
+    // silently change the questions beneath a learner's saved answer indexes.
+    if (Array.isArray(rawSession.questions)) {
+      if (rawSession.questions.length !== rawSession.totalQuestions) return null;
+      questions = rawSession.questions.map(question => sanitizeQuestion(question, validLessonIds));
+    } else {
+      // Backward compatibility: older releases stored only the count and answers.
+      // New lessons are appended, so the old exam remains the matching prefix.
+      if (rawSession.totalQuestions > fullCourseQuestions.length) return null;
+      questions = fullCourseQuestions
+        .slice(0, rawSession.totalQuestions)
+        .map(question => sanitizeQuestion(question, validLessonIds));
+    }
   } else {
     if (!Array.isArray(rawSession.questions) || rawSession.questions.length < 1 || rawSession.questions.length > 200) return null;
     questions = rawSession.questions.map(question => sanitizeQuestion(question, validLessonIds));
