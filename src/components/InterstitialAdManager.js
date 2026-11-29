@@ -4,7 +4,7 @@ import { getAdsSdkIfAllowed } from "./adsRuntime";
 const PRODUCTION_INTERSTITIAL_ID = "ca-app-pub-4568292017940942/1808601103";
 
 const InterstitialAdManager = forwardRef(function InterstitialAdManager(_props, ref) {
-    const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const adRef = useRef(null);
 
   useEffect(() => {
