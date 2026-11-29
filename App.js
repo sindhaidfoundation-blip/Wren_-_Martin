@@ -284,7 +284,7 @@ export default function App() {
     const quizSession = tab === "Quiz" && quiz && !showResult ? {
       type: isExam ? "exam" : isMistakePractice ? "mistakes" : selected ? (quizReturnTab === "MCQs" ? "topic" : "lesson") : "daily",
       lessonId: selected ? selected.id : null,
-      questions: isExam ? undefined : quiz,
+      questions: quiz,
       answers,
       returnTab: quizReturnTab,
       totalQuestions: quiz.length,
