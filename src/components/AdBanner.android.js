@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 
-const PRODUCTION_BANNER_ID = "ca-app-pub-4568292017940942/7370840974";
+const PRODUCTION_BANNER_ID = "ca-app-pub-4568292017940942/4302902506";
 const GOOGLE_TEST_BANNER_ID = "ca-app-pub-3940256099942544/6300978111";
 
 let sdkInitialization;
