@@ -1,4 +1,6 @@
-export const lessons = [
+import { advancedLessons } from "./advancedLessons";
+
+const baseLessons = [
   {
     id: "the-sentence",
     title: "The Sentence",
@@ -5700,7 +5702,9 @@ export const lessons = [
       { q: "Which sentence uses the Past Perfect tense?", options: ["I had finished before noon.", "I finish at noon.", "I was finishing at noon.", "I will finish at noon."], answer: 0, why: "Past Perfect uses had + past participle (V3)." }
     ],
   },
-]; 
+];
+
+export const lessons = [...baseLessons, ...advancedLessons];
 
 export const sindhiTranslations = {
   "the-sentence": "Sentence لفظن جو اهڙو مجموعو آهي جيڪو پورو مطلب ڏئي. جملن جا چار قسم آهن: بياني، سوالي، حڪمي ۽ عجب وارا. هر جملي جا ٻه حصا Subject ۽ Predicate هوندا آهن.",
