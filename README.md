@@ -62,3 +62,15 @@ The Expo config plugin in `app.json` contains the Android AdMob App ID. Producti
 - `src/data/topicDetails.js`: extended lesson explanations and tables.
 
 The app is an original learning companion; lesson content is maintained in the repository's data files.
+
+## Navigation map
+
+- **Home** → Learn (View all), a lesson card, Daily Practice quiz, MCQ library, Practice, or Progress.
+- **Learn** → Lesson detail.
+- **MCQ library** → Topic MCQ quiz.
+- **Lesson detail** → Chapter quiz; Mark lesson complete → Learn. Back returns to the screen that opened the lesson.
+- **Practice** → Daily quiz, Mistake Review quiz, or Full Course Exam.
+- **Progress** → Lesson detail from a weak-topic or mistake review row.
+- **Quiz** → Back returns to the previous screen; Done returns to the originating library/practice screen. A perfect lesson quiz marks the lesson complete and returns to Learn. Exam completion returns to Practice.
+
+The bottom navigation (Home, Learn, Practice, Progress) intentionally resets the history to that tab's root. Android hardware Back pops one screen at a time; at a root tab it returns to Home, and only Home allows the system to exit. Leaving a timed exam asks for confirmation.
