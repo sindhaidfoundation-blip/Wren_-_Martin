@@ -5,7 +5,7 @@ function isRecord(value) {
 }
 
 function isDateKey(value) {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(value + "T00:00:00.000Z");
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
@@ -34,14 +34,14 @@ function sanitizeLessonMastery(raw, validLessonIds) {
     if (!lessonId.trim() || (allowed && !allowed.has(lessonId)) || !isRecord(item)) return;
 
     const attempts = nonNegativeInteger(item.attempts);
-    const questionsAnswered = nonNegativeInteger(item.questionsAnswered);
+    const questionsAssessed = nonNegativeInteger(item.questionsAssessed);
     const correctAnswers = nonNegativeInteger(item.correctAnswers);
-    if (attempts < 1 || questionsAnswered < 1 || correctAnswers > questionsAnswered) return;
+    if (attempts < 1 || questionsAssessed < 1 || correctAnswers > questionsAssessed) return;
 
-    const accuracy = Math.round((correctAnswers / questionsAnswered) * 100);
+    const accuracy = Math.round((correctAnswers / questionsAssessed) * 100);
     result[lessonId] = {
       attempts,
-      questionsAnswered,
+      questionsAssessed,
       correctAnswers,
       bestPercent: Math.max(accuracy, clampPercent(item.bestPercent, accuracy)),
       lastPercent: clampPercent(item.lastPercent, accuracy),
@@ -78,18 +78,18 @@ function mergeLessonMastery(existing, breakdown, date) {
   grouped.forEach((result, lessonId) => {
     const previous = next[lessonId] || {
       attempts: 0,
-      questionsAnswered: 0,
+      questionsAssessed: 0,
       correctAnswers: 0,
       bestPercent: 0,
       lastPercent: 0,
       lastPracticed: null
     };
     const percent = Math.round((result.correct / result.total) * 100);
-    const questionsAnswered = previous.questionsAnswered + result.total;
+    const questionsAssessed = previous.questionsAssessed + result.total;
     const correctAnswers = previous.correctAnswers + result.correct;
     next[lessonId] = {
       attempts: previous.attempts + 1,
-      questionsAnswered,
+      questionsAssessed,
       correctAnswers,
       bestPercent: Math.max(previous.bestPercent, percent),
       lastPercent: percent,
@@ -129,7 +129,7 @@ function getLessonMastery(raw, lessonId) {
   if (!item) {
     return {
       attempts: 0,
-      questionsAnswered: 0,
+      questionsAssessed: 0,
       correctAnswers: 0,
       accuracyPercent: 0,
       bestPercent: 0,
@@ -140,10 +140,10 @@ function getLessonMastery(raw, lessonId) {
     };
   }
 
-  const questionsAnswered = nonNegativeInteger(item.questionsAnswered);
-  const correctAnswers = Math.min(questionsAnswered, nonNegativeInteger(item.correctAnswers));
-  const accuracyPercent = questionsAnswered ? Math.round((correctAnswers / questionsAnswered) * 100) : 0;
-  const isMastered = questionsAnswered >= 10 && accuracyPercent >= 90;
+  const questionsAssessed = nonNegativeInteger(item.questionsAssessed);
+  const correctAnswers = Math.min(questionsAssessed, nonNegativeInteger(item.correctAnswers));
+  const accuracyPercent = questionsAssessed ? Math.round((correctAnswers / questionsAssessed) * 100) : 0;
+  const isMastered = questionsAssessed >= 10 && accuracyPercent >= 90;
   const masteryLabel = isMastered
     ? "Mastered"
     : accuracyPercent >= 80
@@ -154,7 +154,7 @@ function getLessonMastery(raw, lessonId) {
 
   return {
     attempts: nonNegativeInteger(item.attempts),
-    questionsAnswered,
+    questionsAssessed,
     correctAnswers,
     accuracyPercent,
     bestPercent: clampPercent(item.bestPercent, accuracyPercent),
