@@ -8,3 +8,9 @@ web-build/
 # Expo Continuous Native Generation outputs
 android/
 ios/
+
+# Private Android signing credentials
+*.jks
+*.keystore
+*.p12
+*.key

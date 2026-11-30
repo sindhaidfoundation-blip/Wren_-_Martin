@@ -2,18 +2,22 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
-import { Alert, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, BackHandler, FlatList, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { SafeAreaView, SafeAreaProvider } from "react-native-safe-area-context";
+import AppErrorBoundary from "./src/components/AppErrorBoundary";
+import theme from "./src/theme";
 import AdBanner from "./src/components/AdBanner";
 import InterstitialAdManager from "./src/components/InterstitialAdManager";
 import { lessons, dailyQuestions, sindhiTranslations } from "./src/data/lessons";
 import { topicDetails } from "./src/data/topicDetails";
 
-const navy = "#101C3A";
-const ink = "#18233F";
-const muted = "#7B8499";
-const gold = "#E6B85C";
-const bg = "#F5F6FA";
-const green = "#23866D";
+const { colors } = theme;
+const navy = colors.navy;
+const ink = colors.ink;
+const muted = colors.muted;
+const gold = colors.gold;
+const bg = colors.background;
+const green = colors.green;
 const STORAGE_KEY = "@wren-martin-grammar-master/progress-v1";
 function localDateKey() {
   const date = new Date();
@@ -30,10 +34,10 @@ function createCertificateId() {
 }
 
 function Pill({ children, active = false, onPress }) {
-  return <TouchableOpacity onPress={onPress} style={[styles.pill, active && styles.pillActive]}><Text style={[styles.pillText, active && styles.pillTextActive]}>{children}</Text></TouchableOpacity>;
+  return <TouchableOpacity accessibilityRole="button" activeOpacity={0.78} onPress={onPress} style={[styles.pill, active && styles.pillActive]}><Text style={[styles.pillText, active && styles.pillTextActive]}>{children}</Text></TouchableOpacity>;
 }
 function Action({ title, onPress, secondary = false }) {
-  return <TouchableOpacity onPress={onPress} style={[styles.action, secondary && styles.actionSecondary]}><Text style={[styles.actionText, secondary && styles.actionTextSecondary]}>{title}</Text></TouchableOpacity>;
+  return <TouchableOpacity accessibilityRole="button" activeOpacity={0.78} onPress={onPress} style={[styles.action, secondary && styles.actionSecondary]}><Text style={[styles.actionText, secondary && styles.actionTextSecondary]}>{title}</Text></TouchableOpacity>;
 }
 function Header({ eyebrow, title, subtitle }) {
   return <View style={styles.header}><Text style={styles.eyebrow}>{eyebrow}</Text><Text style={styles.headerTitle}>{title}</Text>{subtitle ? <Text style={styles.headerSub}>{subtitle}</Text> : null}</View>;
@@ -138,10 +142,35 @@ function buildTenTopicQuestions(lesson) {
   return questions.slice(0, 10);
 }
 
-export default function App() {
+function AppContent() {
   const interstitialRef = useRef(null);
   const lessonExitCountForAd = useRef(0);
   const [tab, setTab] = useState("Home");
+  const navigationStackRef = useRef(["Home"]);
+  function navigateTo(route) {
+    const current = navigationStackRef.current;
+    const next = current[current.length - 1] === route ? current : [...current, route];
+    navigationStackRef.current = next;
+    setTab(route);
+  }
+  function resetNavigation(route) {
+    navigationStackRef.current = [route];
+    setTab(route);
+  }
+  function goBack() {
+    const current = navigationStackRef.current;
+    if (current.length > 1) {
+      const next = current.slice(0, -1);
+      navigationStackRef.current = next;
+      setTab(next[next.length - 1]);
+      return true;
+    }
+    if (current[0] !== "Home") {
+      resetNavigation("Home");
+      return true;
+    }
+    return false;
+  }
   const [quizReturnTab, setQuizReturnTab] = useState("Lesson");
   const [selected, setSelected] = useState(null);
   const [completed, setCompleted] = useState([]);
@@ -155,6 +184,7 @@ export default function App() {
   const [lessonSearch, setLessonSearch] = useState("");
   const [showResult, setShowResult] = useState(false);
   const [quizRecorded, setQuizRecorded] = useState(false);
+  const quizSubmitLockRef = useRef(false);
   const [quizNotice, setQuizNotice] = useState("");
   const [isExam, setIsExam] = useState(false);
   const [isMistakePractice, setIsMistakePractice] = useState(false);
@@ -168,6 +198,21 @@ export default function App() {
   const [examCompletedDate, setExamCompletedDate] = useState("");
 
   const progress = Math.round((completed.length / lessons.length) * 100);
+
+  useEffect(() => {
+    const handleHardwareBack = () => {
+      if (isExam && tab === "Quiz") {
+        Alert.alert("Leave the exam?", "Your answers are saved. You can resume this timed exam if you reopen the app before time expires.", [
+          { text: "Continue exam", style: "cancel" },
+          { text: "End exam", style: "destructive", onPress: () => { setExamDeadline(null); setExamExpired(false); setIsExam(false); setQuiz(null); setAnswers({}); resetNavigation("Practice"); } }
+        ]);
+        return true;
+      }
+      return goBack();
+    };
+    const subscription = BackHandler.addEventListener("hardwareBackPress", handleHardwareBack);
+    return () => subscription.remove();
+  }, [isExam, tab]);
 
   useEffect(() => {
     let active = true;
@@ -193,12 +238,13 @@ export default function App() {
           setAnswers(restoredAnswers);
           setShowResult(false);
           setQuizRecorded(false);
+    quizSubmitLockRef.current = false;
           setQuizNotice("Your saved exam has been restored.");
           setExamDeadline(savedExam.deadline);
           setExamRemaining(Math.max(0, Math.ceil((savedExam.deadline - Date.now()) / 1000)));
           setExamExpired(false);
           setExamCertificateId(typeof savedExam.certificateId === "string" ? savedExam.certificateId : createCertificateId());
-          setTab("Quiz");
+          resetNavigation("Quiz");
         }
         if (parsed.stats && typeof parsed.stats === "object") {
           setStats({
@@ -213,7 +259,7 @@ export default function App() {
           setDailyDone(parsed.stats.lastPracticeDate === localDateKey());
         }
       } catch (error) {
-        console.warn("Could not load saved learning progress.", error);
+        
       } finally {
         if (active) setStorageReady(true);
       }
@@ -253,7 +299,7 @@ export default function App() {
       .catch(() => undefined)
       .then(() => AsyncStorage.setItem(STORAGE_KEY, snapshot))
       .catch(error => {
-        console.warn("Could not save learning progress.", error);
+        
       });
   }, [completed, stats, storageReady, isExam, examDeadline, showResult, quiz, answers, examCertificateId]);
   const filteredLessons = useMemo(() => {
@@ -276,8 +322,9 @@ export default function App() {
     setAnswers({});
     setShowResult(false);
     setQuizRecorded(false);
+    quizSubmitLockRef.current = false;
     setQuizNotice("");
-    setTab("Lesson");
+    navigateTo("Lesson");
   }
   function startTopicMCQ(item) {
     setIsExam(false);
@@ -290,9 +337,10 @@ export default function App() {
     setAnswers({});
     setShowResult(false);
     setQuizRecorded(false);
+    quizSubmitLockRef.current = false;
     setQuizNotice("");
     setQuizReturnTab("MCQs");
-    setTab("Quiz");
+    navigateTo("Quiz");
   }
   function startQuiz(item) {
     setQuizReturnTab("Lesson");
@@ -305,8 +353,9 @@ export default function App() {
     setAnswers({});
     setShowResult(false);
     setQuizRecorded(false);
+    quizSubmitLockRef.current = false;
     setQuizNotice("");
-    setTab("Quiz");
+    navigateTo("Quiz");
   }
   function startMistakePractice() {
     const questions = (stats.wrongAnswers || [])
@@ -323,8 +372,9 @@ export default function App() {
     setAnswers({});
     setShowResult(false);
     setQuizRecorded(false);
+    quizSubmitLockRef.current = false;
     setQuizNotice("");
-    setTab("Quiz");
+    navigateTo("Quiz");
   }
   function startExam() {
     const questions = fullCourseQuestions;
@@ -335,6 +385,7 @@ export default function App() {
     setAnswers({});
     setShowResult(false);
     setQuizRecorded(false);
+    quizSubmitLockRef.current = false;
     setQuizNotice("");
     setExamExpired(false);
     setCertificateMessage("");
@@ -342,11 +393,11 @@ export default function App() {
     setExamCertificateId(createCertificateId());
     setExamRemaining(30 * 60);
     setExamDeadline(Date.now() + 30 * 60 * 1000);
-    setTab("Quiz");
+    navigateTo("Quiz");
   }
   function finishLesson() {
     if (selected && !completed.includes(selected.id)) setCompleted(old => [...old, selected.id]);
-    setTab("Learn");
+    resetNavigation("Learn");
     setSelected(null);
     lessonExitCountForAd.current += 1;
     if (lessonExitCountForAd.current >= 3 && interstitialRef.current?.showIfReady()) {
@@ -415,7 +466,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
       try {
         canShare = await Sharing.isAvailableAsync();
       } catch (availabilityError) {
-        console.warn("The sharing service is unavailable; opening print options instead.", availabilityError);
+        
       }
       if (canShare) {
         try {
@@ -423,13 +474,12 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
           setCertificateMessage("Your certificate PDF is ready. Choose a destination in the share menu to save or send it.");
           return;
         } catch (shareError) {
-          console.warn("Could not open the share sheet; falling back to print options.", shareError);
+          
         }
       }
       await Print.printAsync({ uri: file.uri, orientation: Print.Orientation.landscape });
       setCertificateMessage("Your PDF was created. Sharing is unavailable, so the system print dialog was opened. Choose Save as PDF if your device offers it.");
-    } catch (error) {
-      console.warn("Could not create or share the certificate PDF.", error);
+    } catch {
       setCertificateMessage("We couldn't create or share the PDF just now. Please try again.");
     } finally {
       setCertificateBusy(false);
@@ -437,7 +487,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
   }
 
   function submitQuiz(force = false, confirmed = false) {
-    if (!quiz || quizRecorded || showResult) return;
+    if (!quiz || quizRecorded || showResult || quizSubmitLockRef.current) return;
     const total = quiz.length;
     const unanswered = total - Object.keys(answers).length;
     if (!force && isExam && unanswered > 0 && !confirmed) {
@@ -455,6 +505,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
       setQuizNotice("Please answer every question before checking your result.");
       return;
     }
+    quizSubmitLockRef.current = true;
     const correct = score();
     const today = localDateKey();
     if (isExam) setExamCompletedDate(today);
@@ -466,16 +517,37 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
       return { lessonId: lesson.id, correct: lessonCorrect, total: lessonQuestions.length };
     }) : [];
     const attempt = { title, lessonId: selected ? selected.id : null, date: today, correct, total, percent: Math.round((correct / total) * 100), lessonBreakdown };
-    setStats(old => ({
-      ...old,
-      quizzesTaken: old.quizzesTaken + 1,
-      questionsAnsweredCorrectly: old.questionsAnsweredCorrectly + correct,
-      dailySessions: old.dailySessions + (isDaily ? 1 : 0),
-      lastPracticeDate: isDaily ? today : old.lastPracticeDate,
-      dailyPracticeDates: isDaily ? [...new Set([...(old.dailyPracticeDates || []), today])].slice(-90) : (old.dailyPracticeDates || []),
-      quizHistory: [attempt, ...(old.quizHistory || [])].slice(0, 20),
-      wrongAnswers: [...quiz.map((question, index) => ({ question: question.q, options: question.options, answer: question.answer, selectedAnswer: answers[index] === undefined ? "Not answered" : question.options[answers[index]], correctAnswer: question.options[question.answer], explanation: question.why, lessonTitle: question.lessonTitle || (selected ? selected.title : title), lessonId: question.lessonId || (selected ? selected.id : null), date: today })).filter((item, index) => answers[index] !== quiz[index].answer), ...(isMistakePractice ? (old.wrongAnswers || []).filter(item => !quiz.some((question, index) => question.q === item.question && answers[index] === question.answer)) : (old.wrongAnswers || []))].slice(0, 50)
-    }));
+    setStats(old => {
+      const newWrongAnswers = quiz.map((question, index) => ({
+        question: question.q,
+        options: question.options,
+        answer: question.answer,
+        selectedAnswer: answers[index] === undefined ? "Not answered" : question.options[answers[index]],
+        correctAnswer: question.options[question.answer],
+        explanation: question.why,
+        lessonTitle: question.lessonTitle || (selected ? selected.title : title),
+        lessonId: question.lessonId || (selected ? selected.id : null),
+        date: today
+      })).filter((item, index) => answers[index] !== quiz[index].answer);
+      const previousWrongAnswers = isMistakePractice
+        ? (old.wrongAnswers || []).filter(item => !quiz.some((question, index) => question.q === item.question && answers[index] === question.answer))
+        : (old.wrongAnswers || []);
+      const uniqueWrongAnswers = new Map();
+      [...newWrongAnswers, ...previousWrongAnswers].forEach(item => {
+        const key = (item.lessonId || "general") + "::" + item.question;
+        if (!uniqueWrongAnswers.has(key)) uniqueWrongAnswers.set(key, item);
+      });
+      return {
+        ...old,
+        quizzesTaken: old.quizzesTaken + 1,
+        questionsAnsweredCorrectly: old.questionsAnsweredCorrectly + correct,
+        dailySessions: old.dailySessions + (isDaily ? 1 : 0),
+        lastPracticeDate: isDaily ? today : old.lastPracticeDate,
+        dailyPracticeDates: isDaily ? [...new Set([...(old.dailyPracticeDates || []), today])].slice(-90) : (old.dailyPracticeDates || []),
+        quizHistory: [attempt, ...(old.quizHistory || [])].slice(0, 20),
+        wrongAnswers: [...uniqueWrongAnswers.values()].slice(0, 50)
+      };
+    });
     if (isDaily) setDailyDone(true);
     setQuizRecorded(true);
     setQuizNotice(force ? "Time is up. Your exam has been submitted." : "");
@@ -524,14 +596,14 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
   );
 
   function Home() {
-    return <ScrollView contentContainerStyle={styles.content}>
+    return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <Text style={styles.heroKicker}>YOUR PERSONAL ENGLISH COACH</Text>
         <Text style={styles.heroTitle}>Master English,{"\n"}one lesson at a time.</Text>
         <Text style={styles.heroUrdu}>آسان اردو وضاحت کے ساتھ انگریزی گرامر سیکھیں</Text>
         <View style={styles.heroBottom}><View><Text style={styles.heroSmall}>COURSE PROGRESS</Text><Text style={styles.heroPercent}>{progress}%</Text></View><View style={styles.heroProgressTrack}><View style={[styles.heroProgressFill, { width: progress + "%" }]} /></View></View>
       </View>
-      <View style={styles.sectionRow}><Text style={styles.sectionTitle}>Continue learning</Text><Text style={styles.link} onPress={() => setTab("Learn")}>View all</Text></View>
+      <View style={styles.sectionRow}><Text style={styles.sectionTitle}>Continue learning</Text><TouchableOpacity accessibilityRole="button" activeOpacity={0.78} onPress={() => resetNavigation("Learn")} style={{ minHeight: 48, justifyContent: "center" }}><Text style={styles.link}>View all</Text></TouchableOpacity></View>
       {completed.length === lessons.length ? <><Text style={styles.cardSub}>You have completed every lesson. Revisit any topic to refresh your knowledge.</Text>{lessons.slice(0, 2).map(renderLessonCard)}</> : lessons.filter(x => !completed.includes(x.id)).slice(0, 2).map(renderLessonCard)}
       <View style={styles.dailyCard}><View style={styles.dailyIcon}><Text style={{ fontSize: 22 }}>✦</Text></View><View style={{ flex: 1 }}><Text style={styles.dailyTitle}>Daily practice</Text><Text style={styles.cardSub}>{dailyQuestions.length} quick questions to sharpen your English</Text></View><Action title="Start" onPress={() => startQuiz(null)} /></View>
       <View style={styles.tipCard}><Text style={styles.tipLabel}>TODAY'S TIP</Text><Text style={styles.tipText}>“An” is used before a vowel sound, not simply a vowel letter.</Text><Text style={styles.tipUrdu}>مثال: an hour، لیکن a university۔</Text></View>
@@ -539,9 +611,9 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
   }
 
   function Learn() {
-    return <ScrollView contentContainerStyle={styles.content}>
+    return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <Header eyebrow="THE GRAMMAR LIBRARY" title="Explore lessons" subtitle="Build your foundation, step by step." />
-      <TextInput accessibilityLabel="Search grammar lessons" value={lessonSearch} onChangeText={setLessonSearch} placeholder="Search lessons, rules or examples..." placeholderTextColor="#8B93A5" returnKeyType="search" autoCapitalize="none" style={styles.lessonSearch} />
+      <TextInput accessibilityLabel="Search grammar lessons" value={lessonSearch} onChangeText={setLessonSearch} placeholder="Search lessons, rules or examples..." placeholderTextColor={colors.placeholder} returnKeyType="search" autoCapitalize="none" style={styles.lessonSearch} />
       <View style={styles.filterRow}>{["All", "Beginner", "Intermediate"].map(x => <Pill key={x} active={filter === x} onPress={() => setFilter(x)}>{x}</Pill>)}</View>
       <Text style={styles.listCount}>{filteredLessons.length} LESSONS FOUND · {completed.length} COMPLETED</Text>
       {filteredLessons.length ? filteredLessons.map(item => <View key={item.id}>{renderLessonCard(item, lessons.indexOf(item))}{completed.includes(item.id) ? <Text style={styles.doneMark}>✓ Completed</Text> : null}</View>) : <Text style={styles.emptyText}>No lessons match “{lessonSearch}”. Try another topic or choose a different level.</Text>}
@@ -549,7 +621,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
   }
 
   function MCQs() {
-    return <ScrollView contentContainerStyle={styles.content}>
+    return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <Header eyebrow="TOPIC-BY-TOPIC PRACTICE" title="MCQ library" subtitle="Choose a grammar topic and practise 14 or 15 focused multiple-choice questions." />
       <View style={styles.mcqSummary}><Text style={styles.mcqSummaryNumber}>{lessons.length * 14 + Math.min(lessons.length, 4)}</Text><View style={{ flex: 1 }}><Text style={styles.cardTitle}>Practice questions</Text><Text style={styles.cardSub}>{lessons.length} topics · 14–15 questions per topic</Text></View></View>
       {lessons.map((item, index) => <TouchableOpacity key={item.id} onPress={() => startTopicMCQ(item)} style={styles.mcqTopicCard}>
@@ -562,44 +634,44 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
 
   function Lesson() {
     if (!selected) return null;
-    return <ScrollView contentContainerStyle={styles.content}>
+    return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <AdBanner />
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to all lessons" onPress={() => setTab("Learn")} style={styles.backButton}><Text style={styles.backButtonText}>‹  BACK TO ALL LESSONS</Text></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => goBack()} style={styles.backButton}><Text style={styles.backButtonText}>‹  BACK</Text></TouchableOpacity>
       <Header eyebrow={selected.level.toUpperCase() + " · " + selected.duration.toUpperCase()} title={selected.title} subtitle={selected.subtitle} />
       <View style={styles.lessonPanel}><Text style={styles.panelLabel}>THE RULE</Text><Text style={styles.ruleText}>{selected.rule}</Text><Text style={styles.urduText}>{selected.urdu}</Text><Text style={styles.sindhiText}>{sindhiTranslations[selected.id]}</Text></View>
       <View style={styles.examplePanel}><Text style={styles.panelLabel}>EXAMPLE</Text><Text style={styles.exampleText}>{selected.example}</Text></View>
-      {selected.extraExamples?.length ? <View style={{ backgroundColor: "#F0F5FF", borderRadius: 16, borderWidth: 1, borderColor: "#DFE8FA", padding: 16, marginBottom: 16, gap: 9 }}><Text style={styles.panelLabel}>MORE EXAMPLE SENTENCES</Text>{selected.extraExamples.map((example, index) => <Text key={index} style={{ color: ink, fontSize: 14, lineHeight: 22 }}>{index + 1}. {example}</Text>)}</View> : null}
+      {selected.extraExamples?.length ? <View style={{ backgroundColor: colors.paleBlue, borderRadius: 16, borderWidth: 1, borderColor: colors.paleBlueBorder, padding: 16, marginBottom: 16, gap: 9 }}><Text style={styles.panelLabel}>MORE EXAMPLE SENTENCES</Text>{selected.extraExamples.map((example, index) => <Text key={index} style={{ color: ink, fontSize: 14, lineHeight: 22 }}>{index + 1}. {example}</Text>)}</View> : null}
       <Text style={styles.sectionTitle}>Understand the sentence</Text>
       {(Array.isArray(selected.breakdown) ? selected.breakdown : []).map((line, i) => <View key={i} style={styles.breakRow}><View style={{ flex: 1 }}><Text style={styles.breakWord}>{line[0]}</Text><Text style={styles.breakKind}>{line[1]}</Text></View><Text style={styles.breakUrdu}>{line[2]}</Text></View>)}
-      {sindhiTranslations[selected.id] ? <View style={{ backgroundColor: "#EFF8F5", borderRadius: 14, borderWidth: 1, borderColor: "#D7ECE5", padding: 15, marginTop: 4, marginBottom: 14 }}><Text style={styles.panelLabel}>BREAKDOWN — SINDHI EXPLANATION</Text><Text style={{ color: "#23866D", fontSize: 15, lineHeight: 26, textAlign: "right", marginTop: 8 }}>{sindhiTranslations[selected.id]}</Text></View> : null}
+      {sindhiTranslations[selected.id] ? <View style={{ backgroundColor: colors.paleGreen, borderRadius: 14, borderWidth: 1, borderColor: colors.paleGreenBorder, padding: 15, marginTop: 4, marginBottom: 14 }}><Text style={styles.panelLabel}>BREAKDOWN — SINDHI EXPLANATION</Text><Text style={{ color: colors.green, fontSize: 15, lineHeight: 26, textAlign: "right", marginTop: 8 }}>{sindhiTranslations[selected.id]}</Text></View> : null}
       {topicDetails[selected.id]?.overview ? <View style={{ marginTop: 24, gap: 12 }}>
         <Text style={styles.sectionTitle}>Explore this topic further</Text>
-        <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#E8EAF0", padding: 16, gap: 8 }}>
+        <View style={{ backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 8 }}>
           <Text style={styles.panelLabel}>MORE TO UNDERSTAND</Text>
           <Text style={{ color: ink, fontSize: 15, lineHeight: 24 }}>{topicDetails[selected.id].overview}</Text>
         </View>
-        <View style={{ backgroundColor: "#FFF8E9", borderRadius: 16, borderWidth: 1, borderColor: "#F1E2BE", padding: 16, gap: 8 }}>
+        <View style={{ backgroundColor: colors.paleGold, borderRadius: 16, borderWidth: 1, borderColor: colors.paleGoldBorder, padding: 16, gap: 8 }}>
           <Text style={styles.panelLabel}>COMMON MISTAKE TO AVOID</Text>
           <Text style={{ color: ink, fontSize: 15, lineHeight: 24 }}>{topicDetails[selected.id].watchFor}</Text>
         </View>
-        <View style={{ backgroundColor: "#F0F5FF", borderRadius: 16, borderWidth: 1, borderColor: "#DFE8FA", padding: 16, gap: 8 }}>
+        <View style={{ backgroundColor: colors.paleBlue, borderRadius: 16, borderWidth: 1, borderColor: colors.paleBlueBorder, padding: 16, gap: 8 }}>
           <Text style={styles.panelLabel}>MORE EXAMPLES</Text>
           {topicDetails[selected.id].examples.map((example, index) => <Text key={index} style={{ color: ink, fontSize: 14, lineHeight: 22 }}>{index + 1}. {example}</Text>)}
         </View>
-        {topicDetails[selected.id].overviewUrdu ? <View style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#E8EAF0", padding: 16, gap: 8 }}>
+        {topicDetails[selected.id].overviewUrdu ? <View style={{ backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 8 }}>
           <Text style={styles.panelLabel}>اردو میں مزید وضاحت</Text>
           <Text style={{ color: ink, fontSize: 14, lineHeight: 25, textAlign: "right" }}>{topicDetails[selected.id].overviewUrdu}</Text>
           <Text style={styles.panelLabel}>سنڌي ۾ وڌيڪ وضاحت</Text>
           <Text style={{ color: green, fontSize: 14, lineHeight: 25, textAlign: "right" }}>{topicDetails[selected.id].overviewSindhi}</Text>
         </View> : null}
-        {topicDetails[selected.id].watchForUrdu ? <View style={{ backgroundColor: "#FFF8E9", borderRadius: 16, borderWidth: 1, borderColor: "#F1E2BE", padding: 16, gap: 8 }}>
+        {topicDetails[selected.id].watchForUrdu ? <View style={{ backgroundColor: colors.paleGold, borderRadius: 16, borderWidth: 1, borderColor: colors.paleGoldBorder, padding: 16, gap: 8 }}>
           <Text style={styles.panelLabel}>عام غلطی سے بچیں — عام غلطي کان بچو</Text>
           <Text style={{ color: ink, fontSize: 14, lineHeight: 25, textAlign: "right" }}>{topicDetails[selected.id].watchForUrdu}</Text>
           <Text style={{ color: green, fontSize: 14, lineHeight: 25, textAlign: "right" }}>{topicDetails[selected.id].watchForSindhi}</Text>
         </View> : null}
         {topicDetails[selected.id].specialSections ? <View style={{ gap: 12 }}>
           <Text style={styles.sectionTitle}>{topicDetails[selected.id].specialSectionsTitle || "DETAILED NOTES"}</Text>
-          {topicDetails[selected.id].specialSections.map((section, sectionIndex) => <View key={section.title} style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#E8EAF0", padding: 16, gap: 9 }}>
+          {topicDetails[selected.id].specialSections.map((section, sectionIndex) => <View key={section.title} style={{ backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 9 }}>
             <Text style={{ color: navy, fontSize: 17, fontWeight: "800" }}>{sectionIndex + 1}. {section.title}</Text>
             <Text style={styles.panelLabel}>ENGLISH EXPLANATION</Text>
             <Text style={{ color: ink, fontSize: 14, lineHeight: 23 }}>{section.english}</Text>
@@ -607,7 +679,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
             <Text style={{ color: ink, fontSize: 14, lineHeight: 25, textAlign: "right" }}>{section.urdu}</Text>
             <Text style={styles.panelLabel}>سنڌي ۾ وضاحت</Text>
             <Text style={{ color: green, fontSize: 14, lineHeight: 25, textAlign: "right" }}>{section.sindhi}</Text>
-            {(Array.isArray(section.examples) ? section.examples : []).map((example, exampleIndex) => <View key={exampleIndex} style={{ borderTopWidth: 1, borderTopColor: "#E8EAF0", paddingTop: 8, gap: 4 }}>
+            {(Array.isArray(section.examples) ? section.examples : []).map((example, exampleIndex) => <View key={exampleIndex} style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, gap: 4 }}>
               <Text style={{ color: ink, fontSize: 14, fontWeight: "700" }}>{exampleIndex + 1}. {example[0]}</Text>
               <Text style={{ color: muted, fontSize: 13, lineHeight: 23, textAlign: "right" }}>اردو: {example[1]}</Text>
               <Text style={{ color: green, fontSize: 13, lineHeight: 23, textAlign: "right" }}>سنڌي: {example[2]}</Text>
@@ -619,14 +691,14 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
           <Text style={styles.sectionTitle}>VERB FORMS — V1, V2 AND V3</Text>
           {topicDetails[selected.id].specialSections.filter(section => section.verbTable).map(section => <View key={section.title} style={{ gap: 8 }}>
             <Text style={{ color: navy, fontSize: 16, fontWeight: "800" }}>{section.title}</Text>
-            <View style={{ borderWidth: 1, borderColor: "#D9E0EA", borderRadius: 12, overflow: "hidden", backgroundColor: "#FFFFFF" }}>
-              <View style={{ flexDirection: "row", backgroundColor: "#EAF0F8", borderBottomWidth: 1, borderBottomColor: "#E5EAF0" }}>
-                {["Base Form (V1)", "Simple Past (V2)", "Past Participle (V3)"].map((heading, index) => <View key={heading} style={{ flex: 1, padding: 8, borderRightWidth: index === 2 ? 0 : 1, borderRightColor: "#E5EAF0" }}>
+            <View style={{ borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, overflow: "hidden", backgroundColor: colors.white }}>
+              <View style={{ flexDirection: "row", backgroundColor: colors.blueHeader, borderBottomWidth: 1, borderBottomColor: colors.lineSoft }}>
+                {["Base Form (V1)", "Simple Past (V2)", "Past Participle (V3)"].map((heading, index) => <View key={heading} style={{ flex: 1, padding: 8, borderRightWidth: index === 2 ? 0 : 1, borderRightColor: colors.lineSoft }}>
                   <Text style={{ color: navy, fontSize: 11, lineHeight: 16, fontWeight: "800" }}>{heading}</Text>
                 </View>)}
               </View>
-              {section.verbTable.map((row, rowIndex) => <View key={rowIndex} style={{ flexDirection: "row", backgroundColor: rowIndex % 2 === 0 ? "#FFFFFF" : "#F8FAFC", borderBottomWidth: rowIndex === section.verbTable.length - 1 ? 0 : 1, borderBottomColor: "#E5EAF0" }}>
-                {row.map((cell, cellIndex) => <View key={cellIndex} style={{ flex: 1, padding: 8, borderRightWidth: cellIndex === 2 ? 0 : 1, borderRightColor: "#E5EAF0" }}>
+              {section.verbTable.map((row, rowIndex) => <View key={rowIndex} style={{ flexDirection: "row", backgroundColor: rowIndex % 2 === 0 ? colors.white : colors.rowAlternate, borderBottomWidth: rowIndex === section.verbTable.length - 1 ? 0 : 1, borderBottomColor: colors.lineSoft }}>
+                {row.map((cell, cellIndex) => <View key={cellIndex} style={{ flex: 1, padding: 8, borderRightWidth: cellIndex === 2 ? 0 : 1, borderRightColor: colors.lineSoft }}>
                   <Text style={{ color: ink, fontSize: 12, lineHeight: 17, fontWeight: cellIndex === 0 ? "700" : "500" }}>{cell}</Text>
                 </View>)}
               </View>)}
@@ -635,9 +707,9 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
         </View> : null}
         {topicDetails[selected.id].voiceTable ? <View style={{ gap: 10, marginTop: 12 }}>
           <Text style={styles.sectionTitle}>{topicDetails[selected.id].voiceTableTitle}</Text>
-          <View style={{ borderWidth: 1, borderColor: "#D9E0EA", borderRadius: 12, overflow: "hidden", backgroundColor: "#FFFFFF" }}>
-            {topicDetails[selected.id].voiceTable.map((row, rowIndex) => <View key={rowIndex} style={{ flexDirection: "row", backgroundColor: rowIndex === 0 ? "#EAF0F8" : (rowIndex % 2 === 0 ? "#FFFFFF" : "#F8FAFC"), borderBottomWidth: rowIndex === topicDetails[selected.id].voiceTable.length - 1 ? 0 : 1, borderBottomColor: "#E5EAF0" }}>
-              {row.map((cell, cellIndex) => <View key={cellIndex} style={{ flex: cellIndex === 0 ? 0.72 : 1.55, padding: 8, borderRightWidth: cellIndex === 2 ? 0 : 1, borderRightColor: "#E5EAF0", justifyContent: "center" }}>
+          <View style={{ borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, overflow: "hidden", backgroundColor: colors.white }}>
+            {topicDetails[selected.id].voiceTable.map((row, rowIndex) => <View key={rowIndex} style={{ flexDirection: "row", backgroundColor: rowIndex === 0 ? colors.blueHeader : (rowIndex % 2 === 0 ? colors.white : colors.rowAlternate), borderBottomWidth: rowIndex === topicDetails[selected.id].voiceTable.length - 1 ? 0 : 1, borderBottomColor: colors.lineSoft }}>
+              {row.map((cell, cellIndex) => <View key={cellIndex} style={{ flex: cellIndex === 0 ? 0.72 : 1.55, padding: 8, borderRightWidth: cellIndex === 2 ? 0 : 1, borderRightColor: colors.lineSoft, justifyContent: "center" }}>
                 <Text style={{ color: navy, fontSize: 11, lineHeight: 16, fontWeight: rowIndex === 0 ? "800" : (cellIndex === 0 ? "700" : "500") }}>{cell}</Text>
               </View>)}
             </View>)}
@@ -647,7 +719,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
       </View> : null}
       {selected.id === "nouns" && topicDetails.nouns?.nounTypes?.length ? <View style={{ marginTop: 24, gap: 14 }}>
         <Text style={styles.sectionTitle}>Kinds of Nouns — اسم کی اقسام</Text>
-        {topicDetails.nouns.nounTypes.map((item, index) => <View key={item.title} style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#E8EAF0", padding: 16, gap: 10 }}>
+        {topicDetails.nouns.nounTypes.map((item, index) => <View key={item.title} style={{ backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 10 }}>
           <Text style={{ color: navy, fontSize: 18, fontWeight: "800" }}>{index + 1}. {item.title}</Text>
           <Text style={styles.panelLabel}>ENGLISH EXPLANATION</Text>
           <Text style={{ color: ink, fontSize: 14, lineHeight: 22 }}>{item.english}</Text>
@@ -657,12 +729,12 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
           <Text style={{ color: green, fontSize: 14, lineHeight: 25, textAlign: "right" }}>{item.sindhi}</Text>
           {item.specialSections ? <View style={{ gap: 12 }}>
             <Text style={styles.panelLabel}>SPECIAL SINGULAR & PLURAL USES — واحد اور جمع کے خاص استعمال</Text>
-            {(Array.isArray(item.specialSections) ? item.specialSections : []).map((section, sectionIndex) => <View key={section.title} style={{ backgroundColor: "#FFF9EE", borderRadius: 12, padding: 12, gap: 8 }}>
+            {(Array.isArray(item.specialSections) ? item.specialSections : []).map((section, sectionIndex) => <View key={section.title} style={{ backgroundColor: colors.paleCream, borderRadius: 12, padding: 12, gap: 8 }}>
               <Text style={{ color: navy, fontSize: 15, fontWeight: "800" }}>{sectionIndex + 1}. {section.title}</Text>
               <Text style={{ color: ink, fontSize: 14, lineHeight: 22 }}>{section.english}</Text>
               <Text style={{ color: ink, fontSize: 13, lineHeight: 24, textAlign: "right" }}>اردو: {section.urdu}</Text>
               <Text style={{ color: green, fontSize: 13, lineHeight: 24, textAlign: "right" }}>سنڌي: {section.sindhi}</Text>
-              {(Array.isArray(section.examples) ? section.examples : []).map((example, exampleIndex) => <View key={exampleIndex} style={{ borderTopWidth: 1, borderTopColor: "#E9DFC9", paddingTop: 7, gap: 3 }}>
+              {(Array.isArray(section.examples) ? section.examples : []).map((example, exampleIndex) => <View key={exampleIndex} style={{ borderTopWidth: 1, borderTopColor: colors.creamBorder, paddingTop: 7, gap: 3 }}>
                 <Text style={{ color: ink, fontSize: 13, fontWeight: "700" }}>{exampleIndex + 1}. {example[0]}</Text>
                 <Text style={{ color: muted, fontSize: 12, textAlign: "right" }}>اردو: {example[1]}</Text>
                 <Text style={{ color: green, fontSize: 12, textAlign: "right" }}>سنڌي: {example[2]}</Text>
@@ -671,7 +743,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
           </View> : null}
           {item.rules ? <View style={{ gap: 10 }}>
             <Text style={styles.panelLabel}>PLURAL FORMATION RULES — جمع بنانے کے قواعد</Text>
-            {(Array.isArray(item.rules) ? item.rules : []).map((rule, ruleIndex) => <View key={rule.title} style={{ backgroundColor: "#F7F8FC", borderRadius: 12, padding: 12, gap: 7 }}>
+            {(Array.isArray(item.rules) ? item.rules : []).map((rule, ruleIndex) => <View key={rule.title} style={{ backgroundColor: colors.offWhite, borderRadius: 12, padding: 12, gap: 7 }}>
               <Text style={{ color: navy, fontSize: 15, fontWeight: "800" }}>{rule.title}</Text>
               <Text style={{ color: ink, fontSize: 14, lineHeight: 22 }}>{rule.english}</Text>
               <Text style={{ color: ink, fontSize: 13, lineHeight: 24, textAlign: "right" }}>اردو: {rule.urdu}</Text>
@@ -679,9 +751,9 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
               <Text style={{ color: muted, fontSize: 13, lineHeight: 21 }}>Examples: {rule.examples}</Text>
             </View>)}
           </View> : null}
-          <View style={{ backgroundColor: "#F0F5FF", borderRadius: 12, padding: 12, gap: 9 }}>
+          <View style={{ backgroundColor: colors.paleBlue, borderRadius: 12, padding: 12, gap: 9 }}>
             <Text style={styles.panelLabel}>EXAMPLES — مثال</Text>
-            {(Array.isArray(item.examples) ? item.examples : []).map((example, exampleIndex) => <View key={exampleIndex} style={{ borderBottomWidth: exampleIndex === 4 ? 0 : 1, borderBottomColor: "#DFE8FA", paddingBottom: exampleIndex === 4 ? 0 : 8, gap: 3 }}>
+            {(Array.isArray(item.examples) ? item.examples : []).map((example, exampleIndex) => <View key={exampleIndex} style={{ borderBottomWidth: exampleIndex === 4 ? 0 : 1, borderBottomColor: colors.paleBlueBorder, paddingBottom: exampleIndex === 4 ? 0 : 8, gap: 3 }}>
               <Text style={{ color: ink, fontSize: 14, fontWeight: "700" }}>{exampleIndex + 1}. {example[0]}</Text>
               <Text style={{ color: muted, fontSize: 13, textAlign: "right" }}>اردو: {example[1]}</Text>
               <Text style={{ color: green, fontSize: 13, textAlign: "right" }}>سنڌي: {example[2]}</Text>
@@ -691,7 +763,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
       </View> : null}
       {selected.id === "the-sentence" && topicDetails["the-sentence"]?.bilingualSections?.length ? <View style={{ marginTop: 24, gap: 14 }}>
         <Text style={styles.sectionTitle}>Chapter 1 — The Sentence</Text>
-        {topicDetails["the-sentence"].bilingualSections.map((section, index) => <View key={section.title} style={{ backgroundColor: "#FFFFFF", borderRadius: 16, borderWidth: 1, borderColor: "#E8EAF0", padding: 16, gap: 10 }}>
+        {topicDetails["the-sentence"].bilingualSections.map((section, index) => <View key={section.title} style={{ backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 16, gap: 10 }}>
           <Text style={{ color: navy, fontSize: 18, fontWeight: "800" }}>{index + 1}. {section.title}</Text>
           <Text style={styles.panelLabel}>ENGLISH EXPLANATION</Text>
           <Text style={{ color: ink, fontSize: 14, lineHeight: 23 }}>{section.english}</Text>
@@ -699,9 +771,9 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
           <Text style={{ color: ink, fontSize: 14, lineHeight: 26, textAlign: "right" }}>{section.urdu}</Text>
           <Text style={styles.panelLabel}>سنڌي ۾ وضاحت</Text>
           <Text style={{ color: green, fontSize: 14, lineHeight: 26, textAlign: "right" }}>{section.sindhi}</Text>
-          <View style={{ backgroundColor: "#F0F5FF", borderRadius: 12, padding: 12, gap: 9 }}>
+          <View style={{ backgroundColor: colors.paleBlue, borderRadius: 12, padding: 12, gap: 9 }}>
             <Text style={styles.panelLabel}>EXAMPLES — مثال</Text>
-            {(Array.isArray(section.examples) ? section.examples : []).map((example, exampleIndex) => <View key={exampleIndex} style={{ borderBottomWidth: exampleIndex === section.examples.length - 1 ? 0 : 1, borderBottomColor: "#DFE8FA", paddingBottom: 8, gap: 4 }}>
+            {(Array.isArray(section.examples) ? section.examples : []).map((example, exampleIndex) => <View key={exampleIndex} style={{ borderBottomWidth: exampleIndex === section.examples.length - 1 ? 0 : 1, borderBottomColor: colors.paleBlueBorder, paddingBottom: 8, gap: 4 }}>
               <Text style={{ color: ink, fontSize: 14, fontWeight: "700" }}>{exampleIndex + 1}. {example[0]}</Text>
               <Text style={{ color: muted, fontSize: 13, textAlign: "right" }}>اردو: {example[1]}</Text>
               <Text style={{ color: green, fontSize: 13, textAlign: "right" }}>سنڌي: {example[2]}</Text>
@@ -718,38 +790,61 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
     if (!quiz) return null;
     const total = quiz.length;
     const timerText = String(Math.floor(examRemaining / 60)).padStart(2, "0") + ":" + String(examRemaining % 60).padStart(2, "0");
-    return <ScrollView contentContainerStyle={styles.content}>
-      {selected && !isExam ? <AdBanner /> : null}
-      <TouchableOpacity onPress={() => {
-        if (isExam) {
-          Alert.alert("Leave the exam?", "Your answers are saved. You can resume this timed exam if you reopen the app before time expires.", [
-            { text: "Continue exam", style: "cancel" },
-            { text: "End exam", style: "destructive", onPress: () => { setExamDeadline(null); setExamExpired(false); setIsExam(false); setQuiz(null); setAnswers({}); setTab("Practice"); } }
-          ]);
-        } else {
-          setExamDeadline(null);
-          setExamExpired(false);
-          setTab(selected ? quizReturnTab : isMistakePractice ? "Practice" : "Home");
-        }
-      }}><Text style={styles.back}>‹  BACK</Text></TouchableOpacity>
-      <Header eyebrow={isExam ? "TIMED ASSESSMENT" : isMistakePractice ? "PERSONALISED REVISION" : "QUICK KNOWLEDGE CHECK"} title={isExam ? "Full course exam" : isMistakePractice ? "Review missed questions" : selected ? selected.title + " quiz" : "Daily practice"} subtitle={isExam ? "Test your knowledge across all 25 lessons." : isMistakePractice ? "Try these questions again and strengthen your weak topics." : "Choose the best answer for each question."} />
-      {isExam ? <View style={styles.examTimer}><Text style={styles.examTimerLabel}>TIME REMAINING</Text><Text style={styles.examTimerValue}>{timerText}</Text><Text style={styles.examTimerHint}>{total} questions · 30 minutes · unanswered questions count as incorrect</Text></View> : null}
-      {!showResult ? <View style={styles.quizProgress}><View style={styles.quizProgressTop}><Text style={styles.panelLabel}>YOUR PROGRESS</Text><Text style={styles.cardSub}>{Object.keys(answers).length} OF {total} ANSWERED</Text></View><View style={styles.progressTrack}><View style={[styles.progressFill, { width: (total ? Math.round((Object.keys(answers).length / total) * 100) : 0) + "%" }]} /></View></View> : null}
-      {quiz.map((q, i) => <View key={i} style={styles.questionCard}>{isExam && q.lessonTitle ? <Text style={styles.questionCount}>{q.lessonTitle.toUpperCase()}</Text> : null}<View style={styles.questionMetaRow}><Text style={styles.questionCount}>QUESTION {i + 1} OF {total}</Text><Text style={[styles.questionStatus, answers[i] !== undefined ? styles.questionStatusAnswered : styles.questionStatusPending]}>{answers[i] !== undefined ? "ANSWERED" : "NOT ANSWERED"}</Text></View><Text style={styles.questionText}>{q.q}</Text>{q.options.map((option, j) => <TouchableOpacity key={j} onPress={() => !showResult && setAnswers(old => ({ ...old, [i]: j }))} style={[styles.option, answers[i] === j && styles.optionSelected, showResult && j === q.answer && styles.optionCorrect, showResult && answers[i] === j && j !== q.answer && styles.optionWrong]}><Text style={[styles.optionText, answers[i] === j && styles.optionTextSelected]}>{String.fromCharCode(65 + j)}.  {option}</Text></TouchableOpacity>)}{showResult ? <Text style={styles.explanation}>{answers[i] === q.answer ? "Correct! " : "Not quite. "}{q.why}</Text> : null}</View>)}
-      {quizNotice ? <Text style={styles.quizNotice}>{quizNotice}</Text> : null}
-      {!showResult ? <Action title={isExam ? "Submit exam" : "Check my answers"} onPress={() => submitQuiz(false)} /> : <View style={styles.resultCard}><Text style={styles.resultScore}>{score()} / {total}</Text><Text style={styles.resultText}>You got {score()} correct answers.</Text>{isExam ? <>
-        <View style={styles.examGradeCard}><Text style={styles.examGradeLabel}>YOUR FINAL GRADE</Text><Text style={styles.examGradeLetter}>{examGrade.letter}</Text><Text style={styles.examGradePercent}>{examGrade.percent}% · {examGrade.label}</Text><Text style={styles.examGradeNote}>{examGrade.passed ? "You passed the full course assessment." : "You need 60% to pass. Review the topics below and try again."}</Text></View>
-        <Text style={styles.breakdownHeading}>PER-LESSON PERFORMANCE</Text>
-        {examBreakdown.map(item => <View key={item.lessonId} style={styles.breakdownRow}><View style={styles.breakdownTop}><Text style={styles.breakdownTitle}>{item.title}</Text><Text style={styles.breakdownScore}>{item.correct}/{item.total} · {item.percent}%</Text></View><View style={styles.breakdownTrack}><View style={[styles.breakdownFill, { width: item.percent + "%" }]} /></View></View>)}
-        {examGrade.passed ? <View style={styles.certificate}><Text style={styles.certificateKicker}>WREN & MARTIN GRAMMAR MASTER</Text><Text style={styles.certificateTitle}>Certificate of Achievement</Text><Text style={styles.certificateBody}>This certificate is presented to</Text><TextInput accessibilityLabel="Certificate learner name" value={certificateName} onChangeText={value => { setCertificateName(value); setCertificateMessage(""); }} placeholder="Enter learner's full name" placeholderTextColor="#9AA2B2" maxLength={70} style={styles.certificateNameInput} autoCapitalize="words" returnKeyType="done" /><Text style={styles.certificateBody}>for successfully completing the full-course grammar assessment.</Text><View style={styles.certificateRule} /><Text style={styles.certificateGrade}>GRADE {examGrade.letter} · {examGrade.percent}%</Text><Text style={styles.certificateDate}>{examCompletedDate || localDateKey()}</Text><Text style={styles.certificateId}>CERTIFICATE ID · {examCertificateId}</Text><Action title={certificateBusy ? "Preparing PDF..." : "Download / share PDF certificate"} onPress={createAndShareCertificate} /><Text style={styles.certificateHint}>On Android and iPhone, use the share sheet to save the PDF to your files or send it.</Text>{certificateMessage ? <Text accessibilityLiveRegion="polite" style={styles.certificateMessage}>{certificateMessage}</Text> : null}</View> : null}
-      </> : null}<Action title="Try again" secondary onPress={() => { setAnswers({}); setShowResult(false); setQuizRecorded(false); setQuizNotice(""); if (isExam) { setExamExpired(false); setExamCompletedDate(""); setExamCertificateId(createCertificateId()); setCertificateMessage(""); setExamRemaining(30 * 60); setExamDeadline(Date.now() + 30 * 60 * 1000); } }} /><Action title="Done" onPress={() => { setExamDeadline(null); setExamExpired(false); if (isExam) { setIsExam(false); setQuiz(null); setAnswers({}); setTab("Practice"); } else if (quizReturnTab === "MCQs") setTab("MCQs"); else if (selected && score() === total) finishLesson(); else setTab(isMistakePractice ? "Practice" : "Home"); }} /></View>}
-    </ScrollView>;
+    return <FlatList
+      data={quiz}
+      keyExtractor={(item, index) => (item.lessonId || (selected && selected.id) || "quiz") + "-" + index}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.content}
+      initialNumToRender={6}
+      maxToRenderPerBatch={6}
+      windowSize={7}
+      removeClippedSubviews
+      ListHeaderComponent={<>
+        {selected && !isExam ? <AdBanner /> : null}
+        <TouchableOpacity accessibilityRole="button" onPress={() => {
+          if (isExam) {
+            Alert.alert("Leave the exam?", "Your answers are saved. You can resume this timed exam if you reopen the app before time expires.", [
+              { text: "Continue exam", style: "cancel" },
+              { text: "End exam", style: "destructive", onPress: () => { setExamDeadline(null); setExamExpired(false); setIsExam(false); setQuiz(null); setAnswers({}); resetNavigation("Practice"); } }
+            ]);
+          } else {
+            setExamDeadline(null);
+            setExamExpired(false);
+            goBack();
+          }
+        }}><Text style={styles.back}>‹  BACK</Text></TouchableOpacity>
+        <Header eyebrow={isExam ? "TIMED ASSESSMENT" : isMistakePractice ? "PERSONALISED REVISION" : "QUICK KNOWLEDGE CHECK"} title={isExam ? "Full course exam" : isMistakePractice ? "Review missed questions" : selected ? selected.title + " quiz" : "Daily practice"} subtitle={isExam ? "Test your knowledge across all 25 lessons." : isMistakePractice ? "Try these questions again and strengthen your weak topics." : "Choose the best answer for each question."} />
+        {isExam ? <View style={styles.examTimer}><Text style={styles.examTimerLabel}>TIME REMAINING</Text><Text style={styles.examTimerValue}>{timerText}</Text><Text style={styles.examTimerHint}>{total} questions · 30 minutes · unanswered questions count as incorrect</Text></View> : null}
+        {!showResult ? <View style={styles.quizProgress}><View style={styles.quizProgressTop}><Text style={styles.panelLabel}>YOUR PROGRESS</Text><Text style={styles.cardSub}>{Object.keys(answers).length} OF {total} ANSWERED</Text></View><View style={styles.progressTrack}><View style={[styles.progressFill, { width: (total ? Math.round((Object.keys(answers).length / total) * 100) : 0) + "%" }]} /></View></View> : null}
+      </>}
+      renderItem={({ item: q, index: i }) => <View style={styles.questionCard}>
+        {isExam && q.lessonTitle ? <Text style={styles.questionCount}>{q.lessonTitle.toUpperCase()}</Text> : null}
+        <View style={styles.questionMetaRow}><Text style={styles.questionCount}>QUESTION {i + 1} OF {total}</Text><Text style={[styles.questionStatus, answers[i] !== undefined ? styles.questionStatusAnswered : styles.questionStatusPending]}>{answers[i] !== undefined ? "ANSWERED" : "NOT ANSWERED"}</Text></View>
+        <Text style={styles.questionText}>{q.q}</Text>
+        {q.options.map((option, j) => <TouchableOpacity accessibilityRole="button" activeOpacity={0.78} key={j} onPress={() => !showResult && setAnswers(old => ({ ...old, [i]: j }))} style={[styles.option, answers[i] === j && styles.optionSelected, showResult && j === q.answer && styles.optionCorrect, showResult && answers[i] === j && j !== q.answer && styles.optionWrong]}><Text style={[styles.optionText, answers[i] === j && styles.optionTextSelected]}>{String.fromCharCode(65 + j)}.  {option}</Text></TouchableOpacity>)}
+        {showResult ? <Text style={styles.explanation}>{answers[i] === q.answer ? "Correct! " : "Not quite. "}{q.why}</Text> : null}
+      </View>}
+      ListFooterComponent={<>
+        {quizNotice ? <Text style={styles.quizNotice}>{quizNotice}</Text> : null}
+        {!showResult ? <Action title={isExam ? "Submit exam" : "Check my answers"} onPress={() => submitQuiz(false)} /> : <View style={styles.resultCard}>
+          <Text style={styles.resultScore}>{score()} / {total}</Text><Text style={styles.resultText}>You got {score()} correct answers.</Text>
+          {isExam ? <>
+            <View style={styles.examGradeCard}><Text style={styles.examGradeLabel}>YOUR FINAL GRADE</Text><Text style={styles.examGradeLetter}>{examGrade.letter}</Text><Text style={styles.examGradePercent}>{examGrade.percent}% · {examGrade.label}</Text><Text style={styles.examGradeNote}>{examGrade.passed ? "You passed the full course assessment." : "You need 60% to pass. Review the topics below and try again."}</Text></View>
+            <Text style={styles.breakdownHeading}>PER-LESSON PERFORMANCE</Text>
+            {examBreakdown.map(item => <View key={item.lessonId} style={styles.breakdownRow}><View style={styles.breakdownTop}><Text style={styles.breakdownTitle}>{item.title}</Text><Text style={styles.breakdownScore}>{item.correct}/{item.total} · {item.percent}%</Text></View><View style={styles.breakdownTrack}><View style={[styles.breakdownFill, { width: item.percent + "%" }]} /></View></View>)}
+            {examGrade.passed ? <View style={styles.certificate}><Text style={styles.certificateKicker}>WREN & MARTIN GRAMMAR MASTER</Text><Text style={styles.certificateTitle}>Certificate of Achievement</Text><Text style={styles.certificateBody}>This certificate is presented to</Text><TextInput accessibilityLabel="Certificate learner name" value={certificateName} onChangeText={value => { setCertificateName(value); setCertificateMessage(""); }} placeholder="Enter learner's full name" placeholderTextColor={colors.grayBlue} maxLength={70} style={styles.certificateNameInput} autoCapitalize="words" returnKeyType="done" /><Text style={styles.certificateBody}>for successfully completing the full-course grammar assessment.</Text><View style={styles.certificateRule} /><Text style={styles.certificateGrade}>GRADE {examGrade.letter} · {examGrade.percent}%</Text><Text style={styles.certificateDate}>{examCompletedDate || localDateKey()}</Text><Text style={styles.certificateId}>CERTIFICATE ID · {examCertificateId}</Text><Action title={certificateBusy ? "Preparing PDF..." : "Download / share PDF certificate"} onPress={createAndShareCertificate} /><Text style={styles.certificateHint}>On Android and iPhone, use the share sheet to save the PDF to your files or send it.</Text>{certificateMessage ? <Text accessibilityLiveRegion="polite" style={styles.certificateMessage}>{certificateMessage}</Text> : null}</View> : null}
+          </> : null}
+          <Action title="Try again" secondary onPress={() => { setAnswers({}); setShowResult(false); setQuizRecorded(false); quizSubmitLockRef.current = false; setQuizNotice(""); if (isExam) { setExamExpired(false); setExamCompletedDate(""); setExamCertificateId(createCertificateId()); setCertificateMessage(""); setExamRemaining(30 * 60); setExamDeadline(Date.now() + 30 * 60 * 1000); } }} />
+          <Action title="Done" onPress={() => { setExamDeadline(null); setExamExpired(false); if (isExam) { setIsExam(false); setQuiz(null); setAnswers({}); resetNavigation("Practice"); } else if (quizReturnTab === "MCQs") goBack(); else if (selected && score() === total) finishLesson(); else goBack(); }} />
+        </View>}
+      </>}
+    />;
   }
 
   const reviewableMistakes = (stats.wrongAnswers || []).filter(item => Array.isArray(item.options) && Number.isInteger(item.answer) && item.answer >= 0 && item.answer < item.options.length);
 
   function Practice() {
-    return <ScrollView contentContainerStyle={styles.content}>
+    return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <Header eyebrow="BUILD A DAILY HABIT" title="Practice makes progress" subtitle="Short sessions. Stronger grammar. Better confidence." />
       <View style={styles.practiceHero}><Text style={styles.practiceNumber}>{String(dailyQuestions.length).padStart(2, "0")}</Text><Text style={styles.practiceLabel}>QUESTIONS IN THE PRACTICE BANK</Text><Text style={styles.practiceDescription}>A quick daily challenge covering grammar essentials.</Text><Action title={dailyDone ? "Practice again" : "Start daily practice"} onPress={() => startQuiz(null)} /></View>
       {reviewableMistakes.length ? <View style={styles.reviewCard}><Text style={styles.reviewEyebrow}>PERSONALISED REVISION</Text><Text style={styles.examTitle}>Review missed questions</Text><Text style={styles.examDescription}>{reviewableMistakes.length} saved question{reviewableMistakes.length === 1 ? "" : "s"} to help strengthen your weaker topics. Start with up to 10.</Text><Action title="Practice my mistakes" onPress={startMistakePractice} /></View> : null}
@@ -759,7 +854,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
   }
 
   function Progress() {
-    return <ScrollView contentContainerStyle={styles.content}>
+    return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <Header eyebrow="YOUR LEARNING JOURNEY" title="Your progress" subtitle="Every lesson brings you closer to confident English." />
       <View style={styles.statsGrid}><View style={styles.statCard}><Text style={styles.statNumber}>{completed.length}</Text><Text style={styles.statLabel}>LESSONS DONE</Text></View><View style={styles.statCard}><Text style={styles.statNumber}>{lessons.length - completed.length}</Text><Text style={styles.statLabel}>REMAINING</Text></View></View>
       <View style={styles.statsGrid}><View style={styles.statCard}><Text style={styles.statNumber}>{stats.quizzesTaken}</Text><Text style={styles.statLabel}>QUIZ ATTEMPTS</Text></View><View style={styles.statCard}><Text style={styles.statNumber}>{stats.questionsAnsweredCorrectly}</Text><Text style={styles.statLabel}>CORRECT ANSWERS</Text></View></View>
@@ -773,182 +868,194 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
     </ScrollView>;
   }
 
-  const screens = { Home: <Home />, Learn: <Learn />, MCQs: <MCQs />, Lesson: <Lesson />, Quiz: <Quiz />, Practice: <Practice />, Progress: <Progress /> };
+  if (!storageReady) {
+    return <SafeAreaView style={styles.safe}><StatusBar barStyle="light-content" backgroundColor={navy} /><View style={styles.loadingState}><Text style={styles.loadingTitle}>Wren & Martin</Text><Text style={styles.loadingText}>Loading your saved learning progress…</Text></View></SafeAreaView>;
+  }
+
+  const currentScreen = tab === "Home" ? Home() : tab === "Learn" ? Learn() : tab === "MCQs" ? MCQs() : tab === "Lesson" ? Lesson() : tab === "Quiz" ? Quiz() : tab === "Practice" ? Practice() : Progress();
   const nav = [{ id: "Home", icon: "⌂", label: "Home" }, { id: "Learn", icon: "▤", label: "Learn" }, { id: "Practice", icon: "✦", label: "Practice" }, { id: "Progress", icon: "◔", label: "Progress" }];
-  return <SafeAreaView style={styles.safe}><InterstitialAdManager ref={interstitialRef} /><StatusBar barStyle="light-content" backgroundColor={navy} /><View style={styles.topbar}><View><Text style={styles.brandSmall}>WREN & MARTIN</Text><Text style={styles.brand}>Grammar Master</Text></View>{!isExam ? <TouchableOpacity onPress={() => setTab("MCQs")} style={[styles.mcqTopButton, tab === "MCQs" && styles.mcqTopButtonActive]}><Text style={styles.mcqTopButtonText}>MCQs</Text></TouchableOpacity> : null}<View style={styles.avatar}><Text style={styles.avatarText}>G</Text></View></View><View style={styles.screen}>{screens[tab] || <Home />}</View>{isExam ? null : <View style={styles.bottomNav}>{nav.map(n => <TouchableOpacity key={n.id} onPress={() => setTab(n.id)} style={styles.navItem}><Text style={[styles.navIcon, tab === n.id && styles.navActive]}>{n.icon}</Text><Text style={[styles.navLabel, tab === n.id && styles.navActive]}>{n.label}</Text></TouchableOpacity>)}</View>}</SafeAreaView>;
+  return <SafeAreaView style={styles.safe}><InterstitialAdManager ref={interstitialRef} /><StatusBar barStyle="light-content" backgroundColor={navy} /><View style={styles.topbar}><View><Text style={styles.brandSmall}>WREN & MARTIN</Text><Text style={styles.brand}>Grammar Master</Text></View>{!isExam ? <TouchableOpacity onPress={() => navigateTo("MCQs")} style={[styles.mcqTopButton, tab === "MCQs" && styles.mcqTopButtonActive]}><Text style={styles.mcqTopButtonText}>MCQs</Text></TouchableOpacity> : null}<View style={styles.avatar}><Text style={styles.avatarText}>G</Text></View></View><View style={styles.screen}>{currentScreen || Home()}</View>{isExam ? null : <View style={styles.bottomNav}>{nav.map(n => <TouchableOpacity key={n.id} onPress={() => resetNavigation(n.id)} style={styles.navItem}><Text style={[styles.navIcon, tab === n.id && styles.navActive]}>{n.icon}</Text><Text style={[styles.navLabel, tab === n.id && styles.navActive]}>{n.label}</Text></TouchableOpacity>)}</View>}</SafeAreaView>;
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: navy },
   topbar: { height: 68, paddingHorizontal: 22, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: navy },
   brandSmall: { color: gold, fontSize: 9, letterSpacing: 2, fontWeight: "800" },
-  brand: { color: "#FFFFFF", fontSize: 18, fontWeight: "800", marginTop: 2 },
-  mcqTopButton: { paddingHorizontal: 13, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: "#52617B", backgroundColor: "#263655", marginLeft: "auto", marginRight: 10 },
+  brand: { color: colors.white, fontSize: 18, fontWeight: "800", marginTop: 2 },
+  mcqTopButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 13, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: colors.slate, backgroundColor: colors.slateDark, marginLeft: "auto", marginRight: 10 },
   mcqTopButtonActive: { backgroundColor: green, borderColor: green },
-  mcqTopButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900", letterSpacing: 0.5 },
-  mcqSummary: { flexDirection: "row", alignItems: "center", backgroundColor: "#EAF3F0", borderRadius: 17, padding: 16, marginBottom: 17 },
+  mcqTopButtonText: { color: colors.white, fontSize: 11, fontWeight: "900", letterSpacing: 0.5 },
+  mcqSummary: { flexDirection: "row", alignItems: "center", backgroundColor: colors.paleMint, borderRadius: 17, padding: 16, marginBottom: 17 },
   mcqSummaryNumber: { color: green, fontSize: 28, fontWeight: "900", marginRight: 14 },
-  mcqTopicCard: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 17, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: "#EAECF2" },
-  avatar: { width: 38, height: 38, borderRadius: 14, backgroundColor: "#263655", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#52617B" },
+  mcqTopicCard: { flexDirection: "row", alignItems: "center", backgroundColor: colors.white, borderRadius: 17, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.cardBorder },
+  avatar: { width: 38, height: 38, borderRadius: 14, backgroundColor: colors.slateDark, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.slate },
   avatarText: { color: gold, fontWeight: "900", fontSize: 16 },
   screen: { flex: 1, backgroundColor: bg },
-  content: { padding: 20, paddingBottom: 34 },
+  loadingState: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: bg, padding: 24 },
+  loadingTitle: { color: navy, fontSize: 22, fontWeight: "900" },
+  loadingText: { color: muted, fontSize: 13, marginTop: 10, textAlign: "center" },
+  content: { padding: theme.spacing.xl, paddingBottom: theme.spacing.xxl + 10 },
   hero: { backgroundColor: navy, borderRadius: 24, padding: 22, marginBottom: 26, overflow: "hidden" },
   heroKicker: { color: gold, fontSize: 9, letterSpacing: 1.8, fontWeight: "800" },
-  heroTitle: { color: "#FFFFFF", fontSize: 29, lineHeight: 35, fontWeight: "900", marginTop: 14 },
-  heroUrdu: { color: "#D5DCEC", fontSize: 14, marginTop: 10, textAlign: "right" },
+  heroTitle: { color: colors.white, fontSize: 29, lineHeight: 35, fontWeight: "900", marginTop: 14 },
+  heroUrdu: { color: colors.lightBlue, fontSize: 14, marginTop: 10, textAlign: "right" },
   heroBottom: { flexDirection: "row", alignItems: "center", marginTop: 25, gap: 18 },
-  heroSmall: { color: "#9EABC1", fontSize: 8, letterSpacing: 1.3, fontWeight: "800" },
+  heroSmall: { color: colors.lightMuted, fontSize: 8, letterSpacing: 1.3, fontWeight: "800" },
   heroPercent: { color: gold, fontSize: 23, fontWeight: "900", marginTop: 2 },
-  heroProgressTrack: { flex: 1, height: 7, backgroundColor: "#35435E", borderRadius: 8, overflow: "hidden" },
+  heroProgressTrack: { flex: 1, height: 7, backgroundColor: colors.navyTrack, borderRadius: 8, overflow: "hidden" },
   heroProgressFill: { height: 7, backgroundColor: gold, borderRadius: 8 },
   sectionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-  sectionTitle: { color: ink, fontSize: 18, fontWeight: "800", marginBottom: 12, marginTop: 12 },
+  sectionTitle: { color: ink, fontSize: theme.typography.subtitle + 2, fontWeight: "800", marginBottom: 12, marginTop: 12 },
   link: { color: green, fontWeight: "800", fontSize: 12 },
-  lessonCard: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 17, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: "#EAECF2" },
-  lessonNumber: { width: 42, height: 42, borderRadius: 13, backgroundColor: "#F4EBD8", alignItems: "center", justifyContent: "center", marginRight: 13 },
-  lessonNumberText: { color: "#9B702A", fontWeight: "900", fontSize: 13 },
+  lessonCard: { flexDirection: "row", alignItems: "center", backgroundColor: colors.white, borderRadius: 17, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.cardBorder },
+  lessonNumber: { width: 42, height: 42, borderRadius: 13, backgroundColor: colors.paleBrown, alignItems: "center", justifyContent: "center", marginRight: 13 },
+  lessonNumberText: { color: colors.brownText, fontWeight: "900", fontSize: 13 },
   cardTitle: { color: ink, fontSize: 14, fontWeight: "800" },
   cardSub: { color: muted, fontSize: 11, marginTop: 4 },
   cardMeta: { color: green, fontSize: 9, fontWeight: "800", marginTop: 6, letterSpacing: 0.4 },
   bestScoreMeta: { color: green, fontSize: 10, fontWeight: "800", marginTop: 5 },
-  chevron: { color: "#A8AFBD", fontSize: 26, marginLeft: 8 },
-  dailyCard: { flexDirection: "row", alignItems: "center", backgroundColor: "#EAF3F0", borderRadius: 18, padding: 14, marginTop: 12 },
-  dailyIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: "#D4E9E1", alignItems: "center", justifyContent: "center", marginRight: 11 },
+  chevron: { color: colors.chevron, fontSize: 26, marginLeft: 8 },
+  dailyCard: { flexDirection: "row", alignItems: "center", backgroundColor: colors.paleMint, borderRadius: 18, padding: 14, marginTop: 12 },
+  dailyIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.mint, alignItems: "center", justifyContent: "center", marginRight: 11 },
   dailyTitle: { color: ink, fontSize: 14, fontWeight: "800" },
-  action: { backgroundColor: green, borderRadius: 13, paddingVertical: 14, paddingHorizontal: 17, alignItems: "center", justifyContent: "center", marginTop: 12, minHeight: 46 },
-  actionText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
-  actionSecondary: { backgroundColor: "#E8EBF1", marginTop: 9 },
+  action: { backgroundColor: green, borderRadius: theme.radius.md, minHeight: 48, paddingVertical: 14, paddingHorizontal: 17, alignItems: "center", justifyContent: "center", marginTop: 12, minHeight: 46 },
+  actionText: { color: colors.white, fontWeight: "800", fontSize: 13 },
+  actionSecondary: { backgroundColor: colors.lightGray, marginTop: 9 },
   actionTextSecondary: { color: ink },
-  tipCard: { backgroundColor: "#FFF7E8", borderRadius: 18, padding: 17, marginTop: 17 },
-  tipLabel: { color: "#A5792F", fontSize: 9, fontWeight: "900", letterSpacing: 1.5 },
+  tipCard: { backgroundColor: colors.warmCream, borderRadius: 18, padding: 17, marginTop: 17 },
+  tipLabel: { color: colors.ochre, fontSize: 9, fontWeight: "900", letterSpacing: 1.5 },
   tipText: { color: ink, fontSize: 14, fontWeight: "700", lineHeight: 21, marginTop: 8 },
-  tipUrdu: { color: "#8B7654", fontSize: 12, textAlign: "right", marginTop: 8 },
+  tipUrdu: { color: colors.taupe, fontSize: 12, textAlign: "right", marginTop: 8 },
   header: { marginTop: 8, marginBottom: 18 },
   eyebrow: { color: green, fontSize: 9, letterSpacing: 1.5, fontWeight: "900" },
-  headerTitle: { color: ink, fontSize: 27, lineHeight: 33, fontWeight: "900", marginTop: 7 },
+  headerTitle: { color: ink, fontSize: theme.typography.display - 2, lineHeight: 33, fontWeight: "900", marginTop: 7 },
   headerSub: { color: muted, fontSize: 12, marginTop: 6, lineHeight: 18 },
-  lessonSearch: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E3E7EF", borderRadius: 14, paddingHorizontal: 15, paddingVertical: 12, minHeight: 48, color: ink, fontSize: 13, marginBottom: 13 },
+  lessonSearch: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.inputBorder, borderRadius: 14, paddingHorizontal: 15, paddingVertical: 12, minHeight: 48, color: ink, fontSize: 13, marginBottom: 13 },
   filterRow: { flexDirection: "row", gap: 7, marginBottom: 18 },
-  pill: { paddingHorizontal: 13, paddingVertical: 9, borderRadius: 20, backgroundColor: "#E9EBF1" },
+  pill: { minHeight: 48, justifyContent: "center", paddingHorizontal: 13, paddingVertical: 9, borderRadius: 20, backgroundColor: colors.paleGray },
   pillActive: { backgroundColor: navy },
   pillText: { color: muted, fontSize: 11, fontWeight: "700" },
-  pillTextActive: { color: "#FFFFFF" },
+  pillTextActive: { color: colors.white },
   listCount: { color: muted, fontSize: 9, letterSpacing: 1.2, fontWeight: "900", marginBottom: 10 },
   doneMark: { color: green, fontSize: 10, fontWeight: "800", marginTop: -4, marginBottom: 9, marginLeft: 57 },
-  backButton: { alignSelf: "flex-start", minHeight: 46, justifyContent: "center", backgroundColor: navy, borderRadius: 13, borderWidth: 1.5, borderColor: gold, paddingHorizontal: 17, paddingVertical: 11, marginBottom: 16, marginTop: 5, elevation: 3 },
-  backButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 0.8 },
-  lessonPanel: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 19, borderWidth: 1, borderColor: "#E9ECF2", marginBottom: 12 },
+  back: { color: navy, fontSize: 14, fontWeight: "800", minHeight: 48, textAlignVertical: "center" },
+  backButton: { alignSelf: "flex-start", minHeight: 48, justifyContent: "center", backgroundColor: navy, borderRadius: 13, borderWidth: 1.5, borderColor: gold, paddingHorizontal: 17, paddingVertical: 11, marginBottom: 16, marginTop: 5, elevation: 3 },
+  backButtonText: { color: colors.white, fontSize: 13, fontWeight: "900", letterSpacing: 0.8 },
+  lessonPanel: { backgroundColor: colors.white, borderRadius: 20, padding: 19, borderWidth: 1, borderColor: colors.track, marginBottom: 12 },
   panelLabel: { color: green, fontSize: 9, fontWeight: "900", letterSpacing: 1.4 },
   ruleText: { color: ink, fontSize: 17, lineHeight: 25, fontWeight: "800", marginTop: 10 },
-  urduText: { color: "#68738A", fontSize: 15, lineHeight: 26, textAlign: "right", marginTop: 13 },
-  sindhiText: { color: "#23866D", fontSize: 15, lineHeight: 26, textAlign: "right", marginTop: 7 },
+  urduText: { color: colors.blueGray, fontSize: 15, lineHeight: 26, textAlign: "right", marginTop: 13 },
+  sindhiText: { color: colors.green, fontSize: 15, lineHeight: 26, textAlign: "right", marginTop: 7 },
   examplePanel: { backgroundColor: navy, borderRadius: 18, padding: 18, marginBottom: 16 },
-  exampleText: { color: "#FFFFFF", fontSize: 17, lineHeight: 24, fontWeight: "700", marginTop: 9 },
-  breakRow: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 14, padding: 14, marginBottom: 8 },
+  exampleText: { color: colors.white, fontSize: 17, lineHeight: 24, fontWeight: "700", marginTop: 9 },
+  breakRow: { flexDirection: "row", alignItems: "center", backgroundColor: colors.white, borderRadius: 14, padding: 14, marginBottom: 8 },
   breakWord: { color: ink, fontWeight: "900", fontSize: 14 },
   breakKind: { color: green, fontSize: 10, fontWeight: "700", marginTop: 3 },
   breakUrdu: { color: muted, fontSize: 12, textAlign: "right", flex: 1 },
-  questionCard: { backgroundColor: "#FFFFFF", borderRadius: 18, padding: 16, marginBottom: 13, borderWidth: 1, borderColor: "#EAECF2" },
+  questionCard: { backgroundColor: colors.white, borderRadius: 18, padding: 16, marginBottom: 13, borderWidth: 1, borderColor: colors.cardBorder },
   questionCount: { color: green, fontSize: 9, fontWeight: "900", letterSpacing: 1.2 },
   questionMetaRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   questionStatus: { fontSize: 9, fontWeight: "900", letterSpacing: 0.8 },
-  questionStatusAnswered: { color: "#23866D" },
-  questionStatusPending: { color: "#A34C32" },
-  quizProgress: { backgroundColor: "#FFFFFF", borderRadius: 14, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: "#E9ECF2" },
+  questionStatusAnswered: { color: colors.green },
+  questionStatusPending: { color: colors.rust },
+  quizProgress: { backgroundColor: colors.white, borderRadius: 14, padding: 14, marginBottom: 14, borderWidth: 1, borderColor: colors.track },
   quizProgressTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   questionText: { color: ink, fontSize: 16, fontWeight: "800", lineHeight: 23, marginTop: 9, marginBottom: 12 },
-  option: { borderWidth: 1, borderColor: "#E5E8EF", padding: 12, borderRadius: 12, marginTop: 7, minHeight: 44, justifyContent: "center" },
-  optionSelected: { borderColor: green, backgroundColor: "#EAF4F0" },
-  optionCorrect: { borderColor: green, backgroundColor: "#EAF4F0" },
-  optionWrong: { borderColor: "#C95F5F", backgroundColor: "#FFF0F0" },
+  option: { borderWidth: 1, borderColor: colors.optionBorder, padding: 12, borderRadius: 12, marginTop: 7, minHeight: 48, justifyContent: "center" },
+  optionSelected: { borderColor: green, backgroundColor: colors.optionSelected },
+  optionCorrect: { borderColor: green, backgroundColor: colors.optionSelected },
+  optionWrong: { borderColor: colors.red, backgroundColor: colors.paleRed },
   optionText: { color: ink, fontSize: 12, fontWeight: "600" },
   optionTextSelected: { color: green, fontWeight: "900" },
   explanation: { color: muted, fontSize: 11, lineHeight: 17, marginTop: 11 },
-  quizNotice: { color: "#A34C32", fontSize: 12, fontWeight: "700", marginBottom: 10, lineHeight: 18 },
-  resultCard: { backgroundColor: "#EAF3F0", padding: 18, borderRadius: 18, alignItems: "center" },
+  quizNotice: { color: colors.rust, fontSize: 12, fontWeight: "700", marginBottom: 10, lineHeight: 18 },
+  resultCard: { backgroundColor: colors.paleMint, padding: 18, borderRadius: 18, alignItems: "center" },
   resultScore: { color: green, fontSize: 34, fontWeight: "900" },
   resultText: { color: ink, fontWeight: "700", marginTop: 4 },
   practiceHero: { backgroundColor: navy, borderRadius: 22, padding: 22, alignItems: "center", marginTop: 5 },
   practiceNumber: { color: gold, fontSize: 55, fontWeight: "900" },
-  practiceLabel: { color: "#D5DCEC", letterSpacing: 2, fontSize: 9, fontWeight: "900" },
-  practiceDescription: { color: "#FFFFFF", textAlign: "center", lineHeight: 20, marginTop: 13, fontSize: 13 },
+  practiceLabel: { color: colors.lightBlue, letterSpacing: 2, fontSize: 9, fontWeight: "900" },
+  practiceDescription: { color: colors.white, textAlign: "center", lineHeight: 20, marginTop: 13, fontSize: 13 },
   statsGrid: { flexDirection: "row", gap: 10 },
-  statCard: { flex: 1, backgroundColor: "#FFFFFF", borderRadius: 18, padding: 18, borderWidth: 1, borderColor: "#EAECF2" },
+  statCard: { flex: 1, backgroundColor: colors.white, borderRadius: 18, padding: 18, borderWidth: 1, borderColor: colors.cardBorder },
   statNumber: { color: ink, fontSize: 30, fontWeight: "900" },
   statLabel: { color: muted, fontSize: 9, fontWeight: "900", letterSpacing: 1, marginTop: 5 },
-  progressCard: { backgroundColor: "#FFFFFF", borderRadius: 18, padding: 19, marginTop: 13, borderWidth: 1, borderColor: "#EAECF2" },
-  historyRow: { flexDirection: "row", alignItems: "center", paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "#EEF0F4" },
+  progressCard: { backgroundColor: colors.white, borderRadius: 18, padding: 19, marginTop: 13, borderWidth: 1, borderColor: colors.cardBorder },
+  historyRow: { flexDirection: "row", alignItems: "center", paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: colors.divider },
   historyScore: { color: green, fontSize: 18, fontWeight: "900", marginLeft: 12 },
-  reviewCard: { backgroundColor: "#FFF7E8", borderRadius: 20, padding: 20, marginTop: 14, borderWidth: 1, borderColor: "#F0DCA9" },
-  reviewEyebrow: { color: "#A5792F", fontSize: 9, fontWeight: "900", letterSpacing: 1.5 },
+  reviewCard: { backgroundColor: colors.warmCream, borderRadius: 20, padding: 20, marginTop: 14, borderWidth: 1, borderColor: colors.goldLight },
+  reviewEyebrow: { color: colors.ochre, fontSize: 9, fontWeight: "900", letterSpacing: 1.5 },
   examCard: { backgroundColor: navy, borderRadius: 20, padding: 20, marginTop: 14 },
   examEyebrow: { color: gold, fontSize: 9, fontWeight: "900", letterSpacing: 1.5 },
-  examTitle: { color: "#FFFFFF", fontSize: 21, fontWeight: "900", marginTop: 8 },
-  examDescription: { color: "#CFD6E4", fontSize: 11, lineHeight: 18, marginTop: 7 },
+  examTitle: { color: colors.white, fontSize: 21, fontWeight: "900", marginTop: 8 },
+  examDescription: { color: colors.lightSlate, fontSize: 11, lineHeight: 18, marginTop: 7 },
   examFacts: { flexDirection: "row", justifyContent: "space-between", marginVertical: 18 },
   examFactNumber: { color: gold, fontSize: 22, fontWeight: "900" },
-  examFactLabel: { color: "#CFD6E4", fontSize: 8, fontWeight: "800", letterSpacing: 1, marginTop: 3 },
-  examTimer: { backgroundColor: "#FFF8E9", borderRadius: 16, padding: 16, marginBottom: 14, alignItems: "center", borderWidth: 1, borderColor: "#F0DCA9" },
-  examTimerLabel: { color: "#8D6A2E", fontSize: 9, fontWeight: "900", letterSpacing: 1.5 },
+  examFactLabel: { color: colors.lightSlate, fontSize: 8, fontWeight: "800", letterSpacing: 1, marginTop: 3 },
+  examTimer: { backgroundColor: colors.paleGold, borderRadius: 16, padding: 16, marginBottom: 14, alignItems: "center", borderWidth: 1, borderColor: colors.goldLight },
+  examTimerLabel: { color: colors.darkGold, fontSize: 9, fontWeight: "900", letterSpacing: 1.5 },
   examTimerValue: { color: ink, fontSize: 30, fontWeight: "900", marginTop: 3 },
   examTimerHint: { color: muted, fontSize: 10, textAlign: "center", marginTop: 4 },
-  examGradeCard: { backgroundColor: "#F2F5FA", borderRadius: 18, padding: 17, marginTop: 16, alignItems: "center" },
+  examGradeCard: { backgroundColor: colors.paleBlueGray, borderRadius: 18, padding: 17, marginTop: 16, alignItems: "center" },
   examGradeLabel: { color: muted, fontSize: 9, fontWeight: "900", letterSpacing: 1.5 },
   examGradeLetter: { color: navy, fontSize: 54, fontWeight: "900", lineHeight: 62, marginTop: 5 },
   examGradePercent: { color: green, fontSize: 14, fontWeight: "900" },
   examGradeNote: { color: muted, fontSize: 11, textAlign: "center", marginTop: 8, lineHeight: 17 },
   breakdownHeading: { color: ink, fontSize: 12, fontWeight: "900", letterSpacing: 1, marginTop: 22, marginBottom: 7 },
-  breakdownRow: { paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: "#EEF0F4" },
+  breakdownRow: { paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: colors.divider },
   breakdownTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   breakdownTitle: { color: ink, fontSize: 11, fontWeight: "800", flex: 1, marginRight: 8 },
   breakdownScore: { color: muted, fontSize: 10, fontWeight: "800" },
-  breakdownTrack: { height: 5, backgroundColor: "#E9ECF2", borderRadius: 5, marginTop: 7, overflow: "hidden" },
+  breakdownTrack: { height: 5, backgroundColor: colors.track, borderRadius: 5, marginTop: 7, overflow: "hidden" },
   breakdownFill: { height: 5, backgroundColor: green, borderRadius: 5 },
-  certificate: { backgroundColor: "#FFFCF4", borderWidth: 2, borderColor: "#C9A85D", borderRadius: 8, padding: 20, marginTop: 22, alignItems: "center" },
-  certificateKicker: { color: "#9A7836", fontSize: 8, fontWeight: "900", letterSpacing: 1.5, textAlign: "center" },
+  certificate: { backgroundColor: colors.paper, borderWidth: 2, borderColor: colors.goldBorder, borderRadius: 8, padding: 20, marginTop: 22, alignItems: "center" },
+  certificateKicker: { color: colors.goldText, fontSize: 8, fontWeight: "900", letterSpacing: 1.5, textAlign: "center" },
   certificateTitle: { color: navy, fontSize: 22, fontWeight: "900", textAlign: "center", marginTop: 17 },
   certificateBody: { color: muted, fontSize: 10, textAlign: "center", lineHeight: 16, marginTop: 13 },
-  certificateName: { color: "#9A7836", fontSize: 18, fontWeight: "900", marginTop: 8, textAlign: "center" },
-  certificateNameInput: { color: "#9A7836", fontSize: 18, fontWeight: "900", marginTop: 8, marginBottom: 5, textAlign: "center", borderBottomWidth: 1, borderBottomColor: "#C9A85D", minWidth: "85%", paddingVertical: 8 },
+  certificateName: { color: colors.goldText, fontSize: 18, fontWeight: "900", marginTop: 8, textAlign: "center" },
+  certificateNameInput: { color: colors.goldText, fontSize: 18, fontWeight: "900", marginTop: 8, marginBottom: 5, textAlign: "center", borderBottomWidth: 1, borderBottomColor: colors.goldBorder, minWidth: "85%", paddingVertical: 8 },
   certificateHint: { color: muted, fontSize: 9, lineHeight: 14, textAlign: "center", marginTop: 9 },
   certificateMessage: { color: green, fontSize: 10, fontWeight: "700", lineHeight: 15, textAlign: "center", marginTop: 8 },
-  certificateRule: { height: 1, backgroundColor: "#C9A85D", width: "75%", marginTop: 18 },
+  certificateRule: { height: 1, backgroundColor: colors.goldBorder, width: "75%", marginTop: 18 },
   certificateGrade: { color: navy, fontSize: 12, fontWeight: "900", marginTop: 13 },
   certificateDate: { color: muted, fontSize: 10, marginTop: 7 },
-  certificateId: { color: "#9A7836", fontSize: 8, fontWeight: "800", marginTop: 12, letterSpacing: 0.5 },
-  weakRow: { flexDirection: "row", alignItems: "center", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#EEF0F4" },
-  weakTrack: { height: 5, backgroundColor: "#E9ECF2", borderRadius: 5, marginTop: 8, overflow: "hidden" },
+  certificateId: { color: colors.goldText, fontSize: 8, fontWeight: "800", marginTop: 12, letterSpacing: 0.5 },
+  weakRow: { flexDirection: "row", alignItems: "center", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.divider },
+  weakTrack: { height: 5, backgroundColor: colors.track, borderRadius: 5, marginTop: 8, overflow: "hidden" },
   weakFill: { height: 5, backgroundColor: gold, borderRadius: 5 },
   weakPercent: { color: ink, fontSize: 17, fontWeight: "900", marginLeft: 12 },
-  mistakeRow: { paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: "#EEF0F4" },
+  mistakeRow: { paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: colors.divider },
   mistakeQuestion: { color: ink, fontSize: 13, fontWeight: "800", lineHeight: 19 },
-  mistakeWrong: { color: "#B45B5B", fontSize: 11, marginTop: 7 },
+  mistakeWrong: { color: colors.mutedRed, fontSize: 11, marginTop: 7 },
   mistakeCorrect: { color: green, fontSize: 11, fontWeight: "800", marginTop: 4 },
   mistakeMeta: { color: muted, fontSize: 9, marginTop: 7, fontWeight: "700" },
   streakHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  activeDays: { backgroundColor: "#F1F6F3", borderRadius: 14, paddingHorizontal: 16, paddingVertical: 10, alignItems: "center" },
+  activeDays: { backgroundColor: colors.paleGreenGray, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 10, alignItems: "center" },
   activeDaysNumber: { color: green, fontSize: 22, fontWeight: "900" },
   activeDaysLabel: { color: muted, fontSize: 8, fontWeight: "900", letterSpacing: 1 },
   weekLabel: { color: muted, fontSize: 9, fontWeight: "900", letterSpacing: 1.2, marginTop: 20, marginBottom: 12 },
   weekRow: { flexDirection: "row", justifyContent: "space-between" },
   weekDay: { alignItems: "center", flex: 1 },
-  weekDot: { width: 29, height: 29, borderRadius: 15, backgroundColor: "#F0F2F6", alignItems: "center", justifyContent: "center" },
-  weekDotActive: { backgroundColor: "#DDF1E6" },
+  weekDot: { width: 29, height: 29, borderRadius: 15, backgroundColor: colors.grayBackground, alignItems: "center", justifyContent: "center" },
+  weekDotActive: { backgroundColor: colors.activeGreen },
   weekDotToday: { borderWidth: 1, borderColor: green },
   weekCheck: { color: muted, fontSize: 15, fontWeight: "800" },
   weekCheckActive: { color: green },
   weekDayLabel: { color: muted, fontSize: 9, marginTop: 6, fontWeight: "700" },
   weekDayToday: { color: green, fontWeight: "900" },
   progressBig: { color: ink, fontSize: 38, fontWeight: "900", marginTop: 8 },
-  progressTrack: { height: 9, backgroundColor: "#E9ECF2", borderRadius: 10, marginTop: 10, marginBottom: 10, overflow: "hidden" },
+  progressTrack: { height: 9, backgroundColor: colors.track, borderRadius: 10, marginTop: 10, marginBottom: 10, overflow: "hidden" },
   progressFill: { height: 9, backgroundColor: green, borderRadius: 10 },
-  completedRow: { flexDirection: "row", alignItems: "center", backgroundColor: "#FFFFFF", padding: 14, borderRadius: 13, marginBottom: 8 },
+  completedRow: { flexDirection: "row", alignItems: "center", backgroundColor: colors.white, padding: 14, borderRadius: 13, marginBottom: 8 },
   completedCheck: { color: green, fontSize: 16, fontWeight: "900", marginRight: 12 },
-  emptyText: { color: muted, fontSize: 12, lineHeight: 19, backgroundColor: "#FFFFFF", padding: 16, borderRadius: 14 },
-  bottomNav: { height: 70, flexDirection: "row", backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E9ECF2", justifyContent: "space-around", alignItems: "center", paddingBottom: 5 },
-  navItem: { alignItems: "center", justifyContent: "center", minWidth: 65, minHeight: 50 },
-  navIcon: { color: "#9AA2B2", fontSize: 20, fontWeight: "800" },
-  navLabel: { color: "#9AA2B2", fontSize: 9, fontWeight: "700", marginTop: 3 },
+  emptyText: { color: muted, fontSize: 12, lineHeight: 19, backgroundColor: colors.white, padding: 16, borderRadius: 14 },
+  bottomNav: { height: 70, flexDirection: "row", backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.track, justifyContent: "space-around", alignItems: "center", paddingBottom: 5 },
+  navItem: { alignItems: "center", justifyContent: "center", minWidth: 65, minHeight: 56 },
+  navIcon: { color: colors.grayBlue, fontSize: 20, fontWeight: "800" },
+  navLabel: { color: colors.grayBlue, fontSize: 9, fontWeight: "700", marginTop: 3 },
   navActive: { color: green }
 });
+
+export default function App() {
+  return <AppErrorBoundary><SafeAreaProvider><AppContent /></SafeAreaProvider></AppErrorBoundary>;
+}

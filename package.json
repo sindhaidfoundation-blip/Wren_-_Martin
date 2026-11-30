@@ -1,6 +1,6 @@
 {
   "name": "wren-martin-grammar-master",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "main": "node_modules/expo/AppEntry.js",
   "scripts": {
@@ -16,7 +16,6 @@
   },
   "dependencies": {
     "expo": "~57.0.0",
-    "expo-status-bar": "~57.0.1",
     "@expo/metro-runtime": "~57.0.18",
     "@react-native-async-storage/async-storage": "2.2.0",
     "react": "19.2.3",
@@ -25,7 +24,9 @@
     "react-native-web": "~0.21.0",
     "expo-print": "~57.0.2",
     "expo-sharing": "~57.0.26",
-    "react-native-google-mobile-ads": "^17.4.0"
+    "react-native-google-mobile-ads": "^17.4.0",
+    "expo-system-ui": "~57.0.0",
+    "react-native-safe-area-context": "~5.7.0"
   },
   "devDependencies": {}
 }

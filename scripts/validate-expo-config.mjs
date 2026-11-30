@@ -2,12 +2,18 @@ import fs from "node:fs";
 
 const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
 const app = JSON.parse(fs.readFileSync("app.json", "utf8")).expo;
+const eas = JSON.parse(fs.readFileSync("eas.json", "utf8"));
 const plugin = (app.plugins || []).find(
   (item) => Array.isArray(item) && item[0] === "react-native-google-mobile-ads"
 );
 
 const errors = [];
 if (!fs.existsSync("App.js")) errors.push("App.js is missing.");
+if (!Number.isInteger(app.android?.versionCode) || app.android.versionCode < 1) errors.push("A positive android.versionCode is required.");
+if (app.experiments?.baseUrl) errors.push("The web baseUrl must not be configured for the standalone APK.");
+if (app.version !== pkg.version) errors.push("app.json expo.version and package.json version must match.");
+if (typeof app.icon !== "string" || !fs.existsSync(app.icon.replace(/^\.\//, ""))) errors.push("The app icon file is missing.");
+if (eas.build?.apk?.android?.buildType !== "apk") errors.push('eas.json must define an "apk" profile with android.buildType "apk".');
 if (pkg.main !== "node_modules/expo/AppEntry.js") {
   errors.push('package.json "main" must point to node_modules/expo/AppEntry.js.');
 }
