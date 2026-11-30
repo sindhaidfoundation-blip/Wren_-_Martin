@@ -2,37 +2,63 @@
 
 A bilingual English grammar learning app with Urdu explanations, interactive lessons, quizzes, daily practice and progress tracking.
 
-## Native development and builds
+## Android APK (standalone distribution)
 
-This project includes `react-native-google-mobile-ads`, which contains native code and is not supported by Expo Go. Use a native development build or a release build instead.
+This app uses native Google Mobile Ads code, so it must be built as a native APK (not run in Expo Go). The APK build profile is named `apk`.
 
-- Install dependencies: `npm install`
-- Validate Expo and native configuration: `npm run check:config && npm run check:expo`
-- Generate Android native project: `npm run prebuild:android`
-- Build Android release APK: `npm run build:android:release`
-- Generate iOS native project on macOS: `npm run prebuild:ios`
-- Build/run iOS on macOS with Xcode: `npx expo run:ios`
+### Recommended: signed APK with EAS
 
-GitHub Actions validates both Expo bundles, builds Android APKs, runs an Android emulator launch smoke test, and compiles an iOS Simulator app. A signed iOS device IPA still requires Apple signing credentials.
+1. Install the EAS CLI and sign in:
+   ```bash
+   npm install
+   npm install --global eas-cli
+   eas login
+   ```
+2. Create a release keystore (keep it private; do not commit it):
+   ```bash
+   keytool -genkeypair -v -storetype JKS -keystore wren-martin-release.jks -alias wren-martin -keyalg RSA -keysize 2048 -validity 10000
+   ```
+3. Configure the Android signing credentials. In the EAS prompt, upload the existing keystore and enter the keystore password, key alias and key password:
+   ```bash
+   eas credentials --platform android
+   ```
+4. Build the signed standalone APK:
+   ```bash
+   eas build --platform android --profile apk
+   ```
 
-## Project status
+EAS stores the signing credentials securely. Back up the keystore and passwords somewhere private; losing them can prevent you from signing future updates with the same key.
 
-This repository contains an original learning companion inspired by the grammar topics commonly taught alongside Wren & Martin. It does not reproduce the copyrighted book text. Lessons and examples are original starter content; additional chapters can be added in `src/data/lessons.js`.
+### Local configuration checks
 
-## Platforms
+```bash
+npm run check:config
+npx expo-doctor
+npx expo prebuild --platform android
+```
 
-- Android
-- iOS
+A local `./gradlew assembleRelease` is only signed if the generated Android Gradle project has a release signingConfig pointing to your private keystore. EAS is the configured signed-APK path for this repository.
 
-## Notes
+## App behaviour
 
-Progress and the learner's certificate name are stored locally on the device. After passing the full-course exam (60% or higher), learners can enter their name and generate a landscape PDF certificate, then save or share it using the Android or iOS share sheet. PDF generation uses Expo Print and file sharing uses Expo Sharing. Cloud sync, user accounts and publishing to app stores are not configured yet.
-
+- Lessons, Urdu/Sindhi explanations, quizzes, daily practice and progress are bundled locally.
+- Learning progress and exam sessions are saved on the device with AsyncStorage.
+- Internet access is not required for lesson content or quiz functionality. Ads are the only network-dependent feature.
+- PDF certificate creation uses Expo Print; sharing uses the Android share sheet.
+- The app does not configure accounts or cloud sync.
 
 ## Native AdMob configuration
 
-The Expo config plugin in `app.json` must contain both `androidAppId` and `iosAppId`. The iOS value currently uses Google's sample test App ID so native iOS builds have a valid application identifier while the integration is being verified. Before an App Store/TestFlight production release, replace it with the real iOS App ID from the AdMob account. Do not use a banner ad-unit ID in place of an App ID.
+The Expo config plugin in `app.json` contains the Android AdMob App ID. Production banner and interstitial unit IDs are centralized in `src/config/ads.js`. Development builds use Google's test ad unit IDs. Before a production APK is distributed, confirm the production IDs and consent requirements in the AdMob account.
 
-Expo SDK 55 and later always use React Native's New Architecture; do not add `newArchEnabled` to `app.json` because the config schema no longer accepts that field.
+## Project structure
 
-Run `npm run check:config` and `npm run check:expo` to validate the native configuration and Expo package compatibility.
+- `App.js`: application screens, quiz logic and in-app navigation.
+- `src/theme.js`: shared design tokens.
+- `src/components/AppErrorBoundary.js`: fallback UI for render errors.
+- `src/components/adsRuntime.js`: consent and Google Mobile Ads initialization.
+- `src/config/ads.js`: ad unit IDs.
+- `src/data/lessons.js`: lesson and quiz content.
+- `src/data/topicDetails.js`: extended lesson explanations and tables.
+
+The app is an original learning companion; lesson content is maintained in the repository's data files.

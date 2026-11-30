@@ -567,7 +567,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
   );
 
   function Home() {
-    return <ScrollView contentContainerStyle={styles.content}>
+    return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <Text style={styles.heroKicker}>YOUR PERSONAL ENGLISH COACH</Text>
         <Text style={styles.heroTitle}>Master English,{"\n"}one lesson at a time.</Text>
@@ -582,7 +582,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
   }
 
   function Learn() {
-    return <ScrollView contentContainerStyle={styles.content}>
+    return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <Header eyebrow="THE GRAMMAR LIBRARY" title="Explore lessons" subtitle="Build your foundation, step by step." />
       <TextInput accessibilityLabel="Search grammar lessons" value={lessonSearch} onChangeText={setLessonSearch} placeholder="Search lessons, rules or examples..." placeholderTextColor=colors.placeholder returnKeyType="search" autoCapitalize="none" style={styles.lessonSearch} />
       <View style={styles.filterRow}>{["All", "Beginner", "Intermediate"].map(x => <Pill key={x} active={filter === x} onPress={() => setFilter(x)}>{x}</Pill>)}</View>
@@ -592,7 +592,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
   }
 
   function MCQs() {
-    return <ScrollView contentContainerStyle={styles.content}>
+    return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <Header eyebrow="TOPIC-BY-TOPIC PRACTICE" title="MCQ library" subtitle="Choose a grammar topic and practise 14 or 15 focused multiple-choice questions." />
       <View style={styles.mcqSummary}><Text style={styles.mcqSummaryNumber}>{lessons.length * 14 + Math.min(lessons.length, 4)}</Text><View style={{ flex: 1 }}><Text style={styles.cardTitle}>Practice questions</Text><Text style={styles.cardSub}>{lessons.length} topics · 14–15 questions per topic</Text></View></View>
       {lessons.map((item, index) => <TouchableOpacity key={item.id} onPress={() => startTopicMCQ(item)} style={styles.mcqTopicCard}>
@@ -605,9 +605,9 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
 
   function Lesson() {
     if (!selected) return null;
-    return <ScrollView contentContainerStyle={styles.content}>
+    return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <AdBanner />
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to all lessons" onPress={() => goBack()} style={styles.backButton}><Text style={styles.backButtonText}>‹  BACK TO ALL LESSONS</Text></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => goBack()} style={styles.backButton}><Text style={styles.backButtonText}>‹  BACK</Text></TouchableOpacity>
       <Header eyebrow={selected.level.toUpperCase() + " · " + selected.duration.toUpperCase()} title={selected.title} subtitle={selected.subtitle} />
       <View style={styles.lessonPanel}><Text style={styles.panelLabel}>THE RULE</Text><Text style={styles.ruleText}>{selected.rule}</Text><Text style={styles.urduText}>{selected.urdu}</Text><Text style={styles.sindhiText}>{sindhiTranslations[selected.id]}</Text></View>
       <View style={styles.examplePanel}><Text style={styles.panelLabel}>EXAMPLE</Text><Text style={styles.exampleText}>{selected.example}</Text></View>
@@ -761,7 +761,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
     if (!quiz) return null;
     const total = quiz.length;
     const timerText = String(Math.floor(examRemaining / 60)).padStart(2, "0") + ":" + String(examRemaining % 60).padStart(2, "0");
-    return <ScrollView contentContainerStyle={styles.content}>
+    return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       {selected && !isExam ? <AdBanner /> : null}
       <TouchableOpacity onPress={() => {
         if (isExam) {
@@ -792,7 +792,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
   const reviewableMistakes = (stats.wrongAnswers || []).filter(item => Array.isArray(item.options) && Number.isInteger(item.answer) && item.answer >= 0 && item.answer < item.options.length);
 
   function Practice() {
-    return <ScrollView contentContainerStyle={styles.content}>
+    return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <Header eyebrow="BUILD A DAILY HABIT" title="Practice makes progress" subtitle="Short sessions. Stronger grammar. Better confidence." />
       <View style={styles.practiceHero}><Text style={styles.practiceNumber}>{String(dailyQuestions.length).padStart(2, "0")}</Text><Text style={styles.practiceLabel}>QUESTIONS IN THE PRACTICE BANK</Text><Text style={styles.practiceDescription}>A quick daily challenge covering grammar essentials.</Text><Action title={dailyDone ? "Practice again" : "Start daily practice"} onPress={() => startQuiz(null)} /></View>
       {reviewableMistakes.length ? <View style={styles.reviewCard}><Text style={styles.reviewEyebrow}>PERSONALISED REVISION</Text><Text style={styles.examTitle}>Review missed questions</Text><Text style={styles.examDescription}>{reviewableMistakes.length} saved question{reviewableMistakes.length === 1 ? "" : "s"} to help strengthen your weaker topics. Start with up to 10.</Text><Action title="Practice my mistakes" onPress={startMistakePractice} /></View> : null}
@@ -802,7 +802,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
   }
 
   function Progress() {
-    return <ScrollView contentContainerStyle={styles.content}>
+    return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <Header eyebrow="YOUR LEARNING JOURNEY" title="Your progress" subtitle="Every lesson brings you closer to confident English." />
       <View style={styles.statsGrid}><View style={styles.statCard}><Text style={styles.statNumber}>{completed.length}</Text><Text style={styles.statLabel}>LESSONS DONE</Text></View><View style={styles.statCard}><Text style={styles.statNumber}>{lessons.length - completed.length}</Text><Text style={styles.statLabel}>REMAINING</Text></View></View>
       <View style={styles.statsGrid}><View style={styles.statCard}><Text style={styles.statNumber}>{stats.quizzesTaken}</Text><Text style={styles.statLabel}>QUIZ ATTEMPTS</Text></View><View style={styles.statCard}><Text style={styles.statNumber}>{stats.questionsAnsweredCorrectly}</Text><Text style={styles.statLabel}>CORRECT ANSWERS</Text></View></View>
@@ -842,7 +842,7 @@ const styles = StyleSheet.create({
   loadingState: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: bg, padding: 24 },
   loadingTitle: { color: navy, fontSize: 22, fontWeight: "900" },
   loadingText: { color: muted, fontSize: 13, marginTop: 10, textAlign: "center" },
-  content: { padding: 20, paddingBottom: 34 },
+  content: { padding: theme.spacing.xl, paddingBottom: theme.spacing.xxl + 10 },
   hero: { backgroundColor: navy, borderRadius: 24, padding: 22, marginBottom: 26, overflow: "hidden" },
   heroKicker: { color: gold, fontSize: 9, letterSpacing: 1.8, fontWeight: "800" },
   heroTitle: { color: colors.white, fontSize: 29, lineHeight: 35, fontWeight: "900", marginTop: 14 },
@@ -853,7 +853,7 @@ const styles = StyleSheet.create({
   heroProgressTrack: { flex: 1, height: 7, backgroundColor: colors.navyTrack, borderRadius: 8, overflow: "hidden" },
   heroProgressFill: { height: 7, backgroundColor: gold, borderRadius: 8 },
   sectionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-  sectionTitle: { color: ink, fontSize: 18, fontWeight: "800", marginBottom: 12, marginTop: 12 },
+  sectionTitle: { color: ink, fontSize: theme.typography.subtitle + 2, fontWeight: "800", marginBottom: 12, marginTop: 12 },
   link: { color: green, fontWeight: "800", fontSize: 12 },
   lessonCard: { flexDirection: "row", alignItems: "center", backgroundColor: colors.white, borderRadius: 17, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: colors.cardBorder },
   lessonNumber: { width: 42, height: 42, borderRadius: 13, backgroundColor: colors.paleBrown, alignItems: "center", justifyContent: "center", marginRight: 13 },
@@ -866,7 +866,7 @@ const styles = StyleSheet.create({
   dailyCard: { flexDirection: "row", alignItems: "center", backgroundColor: colors.paleMint, borderRadius: 18, padding: 14, marginTop: 12 },
   dailyIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: colors.mint, alignItems: "center", justifyContent: "center", marginRight: 11 },
   dailyTitle: { color: ink, fontSize: 14, fontWeight: "800" },
-  action: { backgroundColor: green, borderRadius: 13, minHeight: 48, paddingVertical: 14, paddingHorizontal: 17, alignItems: "center", justifyContent: "center", marginTop: 12, minHeight: 46 },
+  action: { backgroundColor: green, borderRadius: theme.radius.md, minHeight: 48, paddingVertical: 14, paddingHorizontal: 17, alignItems: "center", justifyContent: "center", marginTop: 12, minHeight: 46 },
   actionText: { color: colors.white, fontWeight: "800", fontSize: 13 },
   actionSecondary: { backgroundColor: colors.lightGray, marginTop: 9 },
   actionTextSecondary: { color: ink },
@@ -876,7 +876,7 @@ const styles = StyleSheet.create({
   tipUrdu: { color: colors.taupe, fontSize: 12, textAlign: "right", marginTop: 8 },
   header: { marginTop: 8, marginBottom: 18 },
   eyebrow: { color: green, fontSize: 9, letterSpacing: 1.5, fontWeight: "900" },
-  headerTitle: { color: ink, fontSize: 27, lineHeight: 33, fontWeight: "900", marginTop: 7 },
+  headerTitle: { color: ink, fontSize: theme.typography.display - 2, lineHeight: 33, fontWeight: "900", marginTop: 7 },
   headerSub: { color: muted, fontSize: 12, marginTop: 6, lineHeight: 18 },
   lessonSearch: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.inputBorder, borderRadius: 14, paddingHorizontal: 15, paddingVertical: 12, minHeight: 48, color: ink, fontSize: 13, marginBottom: 13 },
   filterRow: { flexDirection: "row", gap: 7, marginBottom: 18 },
