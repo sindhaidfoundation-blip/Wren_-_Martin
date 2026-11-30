@@ -40,7 +40,7 @@ test("duplicate topic rows in one exam count as one attempt", () => {
   assert.equal(mastery.nouns.correctAnswers, 3);
 });
 
-test("mastery requires at least ten answered questions and ninety percent accuracy", () => {
+test("mastery requires at least ten assessed questions and ninety percent accuracy", () => {
   const shortRun = mergeLessonMastery({}, [
     { lessonId: "adjectives", correct: 9, total: 9 }
   ], "2026-11-29");
@@ -50,6 +50,29 @@ test("mastery requires at least ten answered questions and ninety percent accura
 
   assert.equal(getLessonMastery(shortRun, "adjectives").masteryLabel, "Strong");
   assert.equal(getLessonMastery(strongRun, "adjectives").masteryLabel, "Mastered");
+});
+
+test("a full-course breakdown updates each topic independently", () => {
+  const mastery = mergeLessonMastery({}, [
+    { lessonId: "nouns", correct: 4, total: 5 },
+    { lessonId: "verbs", correct: 2, total: 5 }
+  ], "2026-11-29");
+
+  assert.equal(mastery.nouns.questionsAssessed, 5);
+  assert.equal(mastery.nouns.correctAnswers, 4);
+  assert.equal(mastery.verbs.questionsAssessed, 5);
+  assert.equal(mastery.verbs.correctAnswers, 2);
+});
+
+test("an invalid new date does not erase the previous practice date", () => {
+  const first = mergeLessonMastery({}, [
+    { lessonId: "nouns", correct: 2, total: 3 }
+  ], "2026-11-28");
+  const next = mergeLessonMastery(first, [
+    { lessonId: "nouns", correct: 1, total: 2 }
+  ], "not-a-date");
+
+  assert.equal(next.nouns.lastPracticed, "2026-11-28");
 });
 
 test("invalid mastery records and unknown lesson IDs are discarded", () => {
