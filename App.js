@@ -597,6 +597,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
 
   function Home() {
     return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <AdBanner placement="home" />
       <View style={styles.hero}>
         <Text style={styles.heroKicker}>YOUR PERSONAL ENGLISH COACH</Text>
         <Text style={styles.heroTitle}>Master English,{"\n"}one lesson at a time.</Text>
@@ -612,6 +613,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
 
   function Learn() {
     return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <AdBanner placement="home" />
       <Header eyebrow="THE GRAMMAR LIBRARY" title="Explore lessons" subtitle="Build your foundation, step by step." />
       <TextInput accessibilityLabel="Search grammar lessons" value={lessonSearch} onChangeText={setLessonSearch} placeholder="Search lessons, rules or examples..." placeholderTextColor={colors.placeholder} returnKeyType="search" autoCapitalize="none" style={styles.lessonSearch} />
       <View style={styles.filterRow}>{["All", "Beginner", "Intermediate"].map(x => <Pill key={x} active={filter === x} onPress={() => setFilter(x)}>{x}</Pill>)}</View>
@@ -622,6 +624,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
 
   function MCQs() {
     return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <AdBanner placement="home" />
       <Header eyebrow="TOPIC-BY-TOPIC PRACTICE" title="MCQ library" subtitle="Choose a grammar topic and practise 14 or 15 focused multiple-choice questions." />
       <View style={styles.mcqSummary}><Text style={styles.mcqSummaryNumber}>{lessons.length * 14 + Math.min(lessons.length, 4)}</Text><View style={{ flex: 1 }}><Text style={styles.cardTitle}>Practice questions</Text><Text style={styles.cardSub}>{lessons.length} topics · 14–15 questions per topic</Text></View></View>
       {lessons.map((item, index) => <TouchableOpacity key={item.id} onPress={() => startTopicMCQ(item)} style={styles.mcqTopicCard}>
@@ -635,7 +638,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
   function Lesson() {
     if (!selected) return null;
     return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-      <AdBanner />
+      <AdBanner placement="lesson" />
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => goBack()} style={styles.backButton}><Text style={styles.backButtonText}>‹  BACK</Text></TouchableOpacity>
       <Header eyebrow={selected.level.toUpperCase() + " · " + selected.duration.toUpperCase()} title={selected.title} subtitle={selected.subtitle} />
       <View style={styles.lessonPanel}><Text style={styles.panelLabel}>THE RULE</Text><Text style={styles.ruleText}>{selected.rule}</Text><Text style={styles.urduText}>{selected.urdu}</Text><Text style={styles.sindhiText}>{sindhiTranslations[selected.id]}</Text></View>
@@ -800,7 +803,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
       windowSize={7}
       removeClippedSubviews
       ListHeaderComponent={<>
-        {selected && !isExam ? <AdBanner /> : null}
+        {!isExam ? <AdBanner placement="lesson" /> : null}
         <TouchableOpacity accessibilityRole="button" onPress={() => {
           if (isExam) {
             Alert.alert("Leave the exam?", "Your answers are saved. You can resume this timed exam if you reopen the app before time expires.", [
@@ -845,6 +848,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
 
   function Practice() {
     return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <AdBanner placement="home" />
       <Header eyebrow="BUILD A DAILY HABIT" title="Practice makes progress" subtitle="Short sessions. Stronger grammar. Better confidence." />
       <View style={styles.practiceHero}><Text style={styles.practiceNumber}>{String(dailyQuestions.length).padStart(2, "0")}</Text><Text style={styles.practiceLabel}>QUESTIONS IN THE PRACTICE BANK</Text><Text style={styles.practiceDescription}>A quick daily challenge covering grammar essentials.</Text><Action title={dailyDone ? "Practice again" : "Start daily practice"} onPress={() => startQuiz(null)} /></View>
       {reviewableMistakes.length ? <View style={styles.reviewCard}><Text style={styles.reviewEyebrow}>PERSONALISED REVISION</Text><Text style={styles.examTitle}>Review missed questions</Text><Text style={styles.examDescription}>{reviewableMistakes.length} saved question{reviewableMistakes.length === 1 ? "" : "s"} to help strengthen your weaker topics. Start with up to 10.</Text><Action title="Practice my mistakes" onPress={startMistakePractice} /></View> : null}
@@ -855,6 +859,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
 
   function Progress() {
     return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <AdBanner placement="home" />
       <Header eyebrow="YOUR LEARNING JOURNEY" title="Your progress" subtitle="Every lesson brings you closer to confident English." />
       <View style={styles.statsGrid}><View style={styles.statCard}><Text style={styles.statNumber}>{completed.length}</Text><Text style={styles.statLabel}>LESSONS DONE</Text></View><View style={styles.statCard}><Text style={styles.statNumber}>{lessons.length - completed.length}</Text><Text style={styles.statLabel}>REMAINING</Text></View></View>
       <View style={styles.statsGrid}><View style={styles.statCard}><Text style={styles.statNumber}>{stats.quizzesTaken}</Text><Text style={styles.statLabel}>QUIZ ATTEMPTS</Text></View><View style={styles.statCard}><Text style={styles.statNumber}>{stats.questionsAnsweredCorrectly}</Text><Text style={styles.statLabel}>CORRECT ANSWERS</Text></View></View>
