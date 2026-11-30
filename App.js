@@ -183,6 +183,7 @@ function AppContent() {
   const [lessonSearch, setLessonSearch] = useState("");
   const [showResult, setShowResult] = useState(false);
   const [quizRecorded, setQuizRecorded] = useState(false);
+  const quizSubmitLockRef = useRef(false);
   const [quizNotice, setQuizNotice] = useState("");
   const [isExam, setIsExam] = useState(false);
   const [isMistakePractice, setIsMistakePractice] = useState(false);
@@ -236,6 +237,7 @@ function AppContent() {
           setAnswers(restoredAnswers);
           setShowResult(false);
           setQuizRecorded(false);
+    quizSubmitLockRef.current = false;
           setQuizNotice("Your saved exam has been restored.");
           setExamDeadline(savedExam.deadline);
           setExamRemaining(Math.max(0, Math.ceil((savedExam.deadline - Date.now()) / 1000)));
@@ -319,6 +321,7 @@ function AppContent() {
     setAnswers({});
     setShowResult(false);
     setQuizRecorded(false);
+    quizSubmitLockRef.current = false;
     setQuizNotice("");
     navigateTo("Lesson");
   }
@@ -333,6 +336,7 @@ function AppContent() {
     setAnswers({});
     setShowResult(false);
     setQuizRecorded(false);
+    quizSubmitLockRef.current = false;
     setQuizNotice("");
     setQuizReturnTab("MCQs");
     navigateTo("Quiz");
@@ -348,6 +352,7 @@ function AppContent() {
     setAnswers({});
     setShowResult(false);
     setQuizRecorded(false);
+    quizSubmitLockRef.current = false;
     setQuizNotice("");
     navigateTo("Quiz");
   }
@@ -366,6 +371,7 @@ function AppContent() {
     setAnswers({});
     setShowResult(false);
     setQuizRecorded(false);
+    quizSubmitLockRef.current = false;
     setQuizNotice("");
     navigateTo("Quiz");
   }
@@ -378,6 +384,7 @@ function AppContent() {
     setAnswers({});
     setShowResult(false);
     setQuizRecorded(false);
+    quizSubmitLockRef.current = false;
     setQuizNotice("");
     setExamExpired(false);
     setCertificateMessage("");
@@ -471,8 +478,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
       }
       await Print.printAsync({ uri: file.uri, orientation: Print.Orientation.landscape });
       setCertificateMessage("Your PDF was created. Sharing is unavailable, so the system print dialog was opened. Choose Save as PDF if your device offers it.");
-    } catch (error) {
-      
+    } catch {
       setCertificateMessage("We couldn't create or share the PDF just now. Please try again.");
     } finally {
       setCertificateBusy(false);
@@ -480,7 +486,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
   }
 
   function submitQuiz(force = false, confirmed = false) {
-    if (!quiz || quizRecorded || showResult) return;
+    if (!quiz || quizRecorded || showResult || quizSubmitLockRef.current) return;
     const total = quiz.length;
     const unanswered = total - Object.keys(answers).length;
     if (!force && isExam && unanswered > 0 && !confirmed) {
@@ -498,6 +504,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
       setQuizNotice("Please answer every question before checking your result.");
       return;
     }
+    quizSubmitLockRef.current = true;
     const correct = score();
     const today = localDateKey();
     if (isExam) setExamCompletedDate(today);
@@ -509,16 +516,37 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
       return { lessonId: lesson.id, correct: lessonCorrect, total: lessonQuestions.length };
     }) : [];
     const attempt = { title, lessonId: selected ? selected.id : null, date: today, correct, total, percent: Math.round((correct / total) * 100), lessonBreakdown };
-    setStats(old => ({
-      ...old,
-      quizzesTaken: old.quizzesTaken + 1,
-      questionsAnsweredCorrectly: old.questionsAnsweredCorrectly + correct,
-      dailySessions: old.dailySessions + (isDaily ? 1 : 0),
-      lastPracticeDate: isDaily ? today : old.lastPracticeDate,
-      dailyPracticeDates: isDaily ? [...new Set([...(old.dailyPracticeDates || []), today])].slice(-90) : (old.dailyPracticeDates || []),
-      quizHistory: [attempt, ...(old.quizHistory || [])].slice(0, 20),
-      wrongAnswers: [...quiz.map((question, index) => ({ question: question.q, options: question.options, answer: question.answer, selectedAnswer: answers[index] === undefined ? "Not answered" : question.options[answers[index]], correctAnswer: question.options[question.answer], explanation: question.why, lessonTitle: question.lessonTitle || (selected ? selected.title : title), lessonId: question.lessonId || (selected ? selected.id : null), date: today })).filter((item, index) => answers[index] !== quiz[index].answer), ...(isMistakePractice ? (old.wrongAnswers || []).filter(item => !quiz.some((question, index) => question.q === item.question && answers[index] === question.answer)) : (old.wrongAnswers || []))].slice(0, 50)
-    }));
+    setStats(old => {
+      const newWrongAnswers = quiz.map((question, index) => ({
+        question: question.q,
+        options: question.options,
+        answer: question.answer,
+        selectedAnswer: answers[index] === undefined ? "Not answered" : question.options[answers[index]],
+        correctAnswer: question.options[question.answer],
+        explanation: question.why,
+        lessonTitle: question.lessonTitle || (selected ? selected.title : title),
+        lessonId: question.lessonId || (selected ? selected.id : null),
+        date: today
+      })).filter((item, index) => answers[index] !== quiz[index].answer);
+      const previousWrongAnswers = isMistakePractice
+        ? (old.wrongAnswers || []).filter(item => !quiz.some((question, index) => question.q === item.question && answers[index] === question.answer))
+        : (old.wrongAnswers || []);
+      const uniqueWrongAnswers = new Map();
+      [...newWrongAnswers, ...previousWrongAnswers].forEach(item => {
+        const key = (item.lessonId || "general") + "::" + item.question;
+        if (!uniqueWrongAnswers.has(key)) uniqueWrongAnswers.set(key, item);
+      });
+      return {
+        ...old,
+        quizzesTaken: old.quizzesTaken + 1,
+        questionsAnsweredCorrectly: old.questionsAnsweredCorrectly + correct,
+        dailySessions: old.dailySessions + (isDaily ? 1 : 0),
+        lastPracticeDate: isDaily ? today : old.lastPracticeDate,
+        dailyPracticeDates: isDaily ? [...new Set([...(old.dailyPracticeDates || []), today])].slice(-90) : (old.dailyPracticeDates || []),
+        quizHistory: [attempt, ...(old.quizHistory || [])].slice(0, 20),
+        wrongAnswers: [...uniqueWrongAnswers.values()].slice(0, 50)
+      };
+    });
     if (isDaily) setDailyDone(true);
     setQuizRecorded(true);
     setQuizNotice(force ? "Time is up. Your exam has been submitted." : "");
@@ -785,7 +813,8 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
         <Text style={styles.breakdownHeading}>PER-LESSON PERFORMANCE</Text>
         {examBreakdown.map(item => <View key={item.lessonId} style={styles.breakdownRow}><View style={styles.breakdownTop}><Text style={styles.breakdownTitle}>{item.title}</Text><Text style={styles.breakdownScore}>{item.correct}/{item.total} · {item.percent}%</Text></View><View style={styles.breakdownTrack}><View style={[styles.breakdownFill, { width: item.percent + "%" }]} /></View></View>)}
         {examGrade.passed ? <View style={styles.certificate}><Text style={styles.certificateKicker}>WREN & MARTIN GRAMMAR MASTER</Text><Text style={styles.certificateTitle}>Certificate of Achievement</Text><Text style={styles.certificateBody}>This certificate is presented to</Text><TextInput accessibilityLabel="Certificate learner name" value={certificateName} onChangeText={value => { setCertificateName(value); setCertificateMessage(""); }} placeholder="Enter learner's full name" placeholderTextColor={colors.grayBlue} maxLength={70} style={styles.certificateNameInput} autoCapitalize="words" returnKeyType="done" /><Text style={styles.certificateBody}>for successfully completing the full-course grammar assessment.</Text><View style={styles.certificateRule} /><Text style={styles.certificateGrade}>GRADE {examGrade.letter} · {examGrade.percent}%</Text><Text style={styles.certificateDate}>{examCompletedDate || localDateKey()}</Text><Text style={styles.certificateId}>CERTIFICATE ID · {examCertificateId}</Text><Action title={certificateBusy ? "Preparing PDF..." : "Download / share PDF certificate"} onPress={createAndShareCertificate} /><Text style={styles.certificateHint}>On Android and iPhone, use the share sheet to save the PDF to your files or send it.</Text>{certificateMessage ? <Text accessibilityLiveRegion="polite" style={styles.certificateMessage}>{certificateMessage}</Text> : null}</View> : null}
-      </> : null}<Action title="Try again" secondary onPress={() => { setAnswers({}); setShowResult(false); setQuizRecorded(false); setQuizNotice(""); if (isExam) { setExamExpired(false); setExamCompletedDate(""); setExamCertificateId(createCertificateId()); setCertificateMessage(""); setExamRemaining(30 * 60); setExamDeadline(Date.now() + 30 * 60 * 1000); } }} /><Action title="Done" onPress={() => { setExamDeadline(null); setExamExpired(false); if (isExam) { setIsExam(false); setQuiz(null); setAnswers({}); resetNavigation("Practice"); } else if (quizReturnTab === "MCQs") goBack(); else if (selected && score() === total) finishLesson(); else goBack(); }} /></View>}
+      </> : null}<Action title="Try again" secondary onPress={() => { setAnswers({}); setShowResult(false); setQuizRecorded(false);
+    quizSubmitLockRef.current = false; setQuizNotice(""); if (isExam) { setExamExpired(false); setExamCompletedDate(""); setExamCertificateId(createCertificateId()); setCertificateMessage(""); setExamRemaining(30 * 60); setExamDeadline(Date.now() + 30 * 60 * 1000); } }} /><Action title="Done" onPress={() => { setExamDeadline(null); setExamExpired(false); if (isExam) { setIsExam(false); setQuiz(null); setAnswers({}); resetNavigation("Practice"); } else if (quizReturnTab === "MCQs") goBack(); else if (selected && score() === total) finishLesson(); else goBack(); }} /></View>}
     </ScrollView>;
   }
 
