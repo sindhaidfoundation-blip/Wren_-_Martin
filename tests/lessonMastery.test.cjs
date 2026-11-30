@@ -20,7 +20,7 @@ test("topic mastery combines question totals instead of averaging quiz percentag
 
   assert.deepEqual(mastery.verbs, {
     attempts: 2,
-    questionsAnswered: 6,
+    questionsAssessed: 6,
     correctAnswers: 4,
     bestPercent: 75,
     lastPercent: 50,
@@ -36,7 +36,7 @@ test("duplicate topic rows in one exam count as one attempt", () => {
   ], "2026-11-29");
 
   assert.equal(mastery.nouns.attempts, 1);
-  assert.equal(mastery.nouns.questionsAnswered, 5);
+  assert.equal(mastery.nouns.questionsAssessed, 5);
   assert.equal(mastery.nouns.correctAnswers, 3);
 });
 
@@ -54,9 +54,9 @@ test("mastery requires at least ten answered questions and ninety percent accura
 
 test("invalid mastery records and unknown lesson IDs are discarded", () => {
   const cleaned = sanitizeLessonMastery({
-    verbs: { attempts: 2, questionsAnswered: 5, correctAnswers: 4, bestPercent: 80, lastPercent: 60, lastPracticed: "2026-11-29" },
-    unknown: { attempts: 1, questionsAnswered: 1, correctAnswers: 1 },
-    broken: { attempts: 1, questionsAnswered: 2, correctAnswers: 3 }
+    verbs: { attempts: 2, questionsAssessed: 5, correctAnswers: 4, bestPercent: 80, lastPercent: 60, lastPracticed: "2026-11-29" },
+    unknown: { attempts: 1, questionsAssessed: 1, correctAnswers: 1 },
+    broken: { attempts: 1, questionsAssessed: 2, correctAnswers: 3 }
   }, ["verbs"]);
 
   assert.deepEqual(Object.keys(cleaned), ["verbs"]);
@@ -70,7 +70,7 @@ test("legacy quiz history is replayed oldest-first to restore durable topic mast
   ], ["verbs"]);
 
   assert.equal(mastery.verbs.attempts, 2);
-  assert.equal(mastery.verbs.questionsAnswered, 6);
+  assert.equal(mastery.verbs.questionsAssessed, 6);
   assert.equal(mastery.verbs.correctAnswers, 5);
   assert.equal(mastery.verbs.lastPercent, 50);
   assert.equal(mastery.verbs.lastPracticed, "2026-11-29");
@@ -87,7 +87,7 @@ test("progress restoration migrates older saved quiz history without losing topi
     }
   }, ["verbs"], []);
 
-  assert.equal(restored.stats.lessonMastery.verbs.questionsAnswered, 6);
+  assert.equal(restored.stats.lessonMastery.verbs.questionsAssessed, 6);
   assert.equal(restored.stats.lessonMastery.verbs.correctAnswers, 5);
   assert.equal(restored.stats.lessonMastery.verbs.lastPracticed, "2026-11-29");
 });
