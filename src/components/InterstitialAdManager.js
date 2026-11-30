@@ -15,7 +15,8 @@ const InterstitialAdManager = forwardRef(function InterstitialAdManager(_props, 
         adRef.current = interstitial;
         unsubscribeLoaded = interstitial.addAdEventListener(ads.AdEventType.LOADED, () => { if (active) setLoaded(true); });
         unsubscribeClosed = interstitial.addAdEventListener(ads.AdEventType.CLOSED, () => { if (active) { setLoaded(false); try { interstitial.load(); } catch {} } });
-        unsubscribeError = interstitial.addAdEventListener(ads.AdEventType.ERROR, () => { if (active) setLoaded(false); });
+        unsubscribeError = interstitial.addAdEventListener(ads.AdEventType.ERROR, (error) => { console.warn("[AdMob] Interstitial failed to load/show.", error); if (active) setLoaded(false); });
+        console.info("[AdMob] Requesting interstitial ad.");
         interstitial.load();
       } catch { setLoaded(false); }
     }).catch(() => { if (active) setLoaded(false); });
@@ -23,8 +24,9 @@ const InterstitialAdManager = forwardRef(function InterstitialAdManager(_props, 
   }, []);
   useImperativeHandle(ref, () => ({
     showIfReady() {
-      if (!loaded || !adRef.current) return false;
+      if (!loaded || !adRef.current) { console.info("[AdMob] Interstitial is not ready yet."); return false; }
       try {
+        console.info("[AdMob] Showing interstitial ad.");
         const result = adRef.current.show();
         if (result && typeof result.catch === "function") result.catch(() => {});
         setLoaded(false);
