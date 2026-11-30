@@ -1,6 +1,6 @@
 {
   "name": "wren-martin-grammar-master",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "main": "node_modules/expo/AppEntry.js",
   "scripts": {
@@ -24,7 +24,8 @@
     "react-native-web": "~0.21.0",
     "expo-print": "~57.0.2",
     "expo-sharing": "~57.0.26",
-    "react-native-google-mobile-ads": "^17.4.0"
+    "react-native-google-mobile-ads": "^17.4.0",
+    "expo-system-ui": "~57.0.0"
   },
   "devDependencies": {}
 }

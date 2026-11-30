@@ -859,7 +859,7 @@ const styles = StyleSheet.create({
   topbar: { height: 68, paddingHorizontal: 22, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: navy },
   brandSmall: { color: gold, fontSize: 9, letterSpacing: 2, fontWeight: "800" },
   brand: { color: colors.white, fontSize: 18, fontWeight: "800", marginTop: 2 },
-  mcqTopButton: { paddingHorizontal: 13, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: colors.slate, backgroundColor: colors.slateDark, marginLeft: "auto", marginRight: 10 },
+  mcqTopButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 13, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: colors.slate, backgroundColor: colors.slateDark, marginLeft: "auto", marginRight: 10 },
   mcqTopButtonActive: { backgroundColor: green, borderColor: green },
   mcqTopButtonText: { color: colors.white, fontSize: 11, fontWeight: "900", letterSpacing: 0.5 },
   mcqSummary: { flexDirection: "row", alignItems: "center", backgroundColor: colors.paleMint, borderRadius: 17, padding: 16, marginBottom: 17 },
