@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
-import { Alert, BackHandler, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, BackHandler, ScrollView, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { SafeAreaView, SafeAreaProvider } from "react-native-safe-area-context";
 import AppErrorBoundary from "./src/components/AppErrorBoundary";
 import theme from "./src/theme";
 import AdBanner from "./src/components/AdBanner";
@@ -1034,5 +1035,5 @@ const styles = StyleSheet.create({
 });
 
 export default function App() {
-  return <AppErrorBoundary><AppContent /></AppErrorBoundary>;
+  return <AppErrorBoundary><SafeAreaProvider><AppContent /></SafeAreaProvider></AppErrorBoundary>;
 }
