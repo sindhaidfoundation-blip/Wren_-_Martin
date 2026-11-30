@@ -256,7 +256,7 @@ function AppContent() {
           setDailyDone(parsed.stats.lastPracticeDate === localDateKey());
         }
       } catch (error) {
-        console.warn("Could not load saved learning progress.", error);
+        
       } finally {
         if (active) setStorageReady(true);
       }
@@ -296,7 +296,7 @@ function AppContent() {
       .catch(() => undefined)
       .then(() => AsyncStorage.setItem(STORAGE_KEY, snapshot))
       .catch(error => {
-        console.warn("Could not save learning progress.", error);
+        
       });
   }, [completed, stats, storageReady, isExam, examDeadline, showResult, quiz, answers, examCertificateId]);
   const filteredLessons = useMemo(() => {
@@ -458,7 +458,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
       try {
         canShare = await Sharing.isAvailableAsync();
       } catch (availabilityError) {
-        console.warn("The sharing service is unavailable; opening print options instead.", availabilityError);
+        
       }
       if (canShare) {
         try {
@@ -466,13 +466,13 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
           setCertificateMessage("Your certificate PDF is ready. Choose a destination in the share menu to save or send it.");
           return;
         } catch (shareError) {
-          console.warn("Could not open the share sheet; falling back to print options.", shareError);
+          
         }
       }
       await Print.printAsync({ uri: file.uri, orientation: Print.Orientation.landscape });
       setCertificateMessage("Your PDF was created. Sharing is unavailable, so the system print dialog was opened. Choose Save as PDF if your device offers it.");
     } catch (error) {
-      console.warn("Could not create or share the certificate PDF.", error);
+      
       setCertificateMessage("We couldn't create or share the PDF just now. Please try again.");
     } finally {
       setCertificateBusy(false);
@@ -607,7 +607,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
     if (!selected) return null;
     return <ScrollView contentContainerStyle={styles.content}>
       <AdBanner />
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to all lessons" onPress={() => setTab("Learn")} style={styles.backButton}><Text style={styles.backButtonText}>‹  BACK TO ALL LESSONS</Text></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to all lessons" onPress={() => goBack()} style={styles.backButton}><Text style={styles.backButtonText}>‹  BACK TO ALL LESSONS</Text></TouchableOpacity>
       <Header eyebrow={selected.level.toUpperCase() + " · " + selected.duration.toUpperCase()} title={selected.title} subtitle={selected.subtitle} />
       <View style={styles.lessonPanel}><Text style={styles.panelLabel}>THE RULE</Text><Text style={styles.ruleText}>{selected.rule}</Text><Text style={styles.urduText}>{selected.urdu}</Text><Text style={styles.sindhiText}>{sindhiTranslations[selected.id]}</Text></View>
       <View style={styles.examplePanel}><Text style={styles.panelLabel}>EXAMPLE</Text><Text style={styles.exampleText}>{selected.example}</Text></View>
@@ -820,9 +820,9 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
     return <SafeAreaView style={styles.safe}><StatusBar barStyle="light-content" backgroundColor={navy} /><View style={styles.loadingState}><Text style={styles.loadingTitle}>Wren & Martin</Text><Text style={styles.loadingText}>Loading your saved learning progress…</Text></View></SafeAreaView>;
   }
 
-  const screens = { Home: Home(), Learn: Learn(), MCQs: MCQs(), Lesson: Lesson(), Quiz: Quiz(), Practice: Practice(), Progress: Progress() };
+  const currentScreen = tab === "Home" ? Home() : tab === "Learn" ? Learn() : tab === "MCQs" ? MCQs() : tab === "Lesson" ? Lesson() : tab === "Quiz" ? Quiz() : tab === "Practice" ? Practice() : Progress();
   const nav = [{ id: "Home", icon: "⌂", label: "Home" }, { id: "Learn", icon: "▤", label: "Learn" }, { id: "Practice", icon: "✦", label: "Practice" }, { id: "Progress", icon: "◔", label: "Progress" }];
-  return <SafeAreaView style={styles.safe}><InterstitialAdManager ref={interstitialRef} /><StatusBar barStyle="light-content" backgroundColor={navy} /><View style={styles.topbar}><View><Text style={styles.brandSmall}>WREN & MARTIN</Text><Text style={styles.brand}>Grammar Master</Text></View>{!isExam ? <TouchableOpacity onPress={() => setTab("MCQs")} style={[styles.mcqTopButton, tab === "MCQs" && styles.mcqTopButtonActive]}><Text style={styles.mcqTopButtonText}>MCQs</Text></TouchableOpacity> : null}<View style={styles.avatar}><Text style={styles.avatarText}>G</Text></View></View><View style={styles.screen}>{screens[tab] || Home()}</View>{isExam ? null : <View style={styles.bottomNav}>{nav.map(n => <TouchableOpacity key={n.id} onPress={() => setTab(n.id)} style={styles.navItem}><Text style={[styles.navIcon, tab === n.id && styles.navActive]}>{n.icon}</Text><Text style={[styles.navLabel, tab === n.id && styles.navActive]}>{n.label}</Text></TouchableOpacity>)}</View>}</SafeAreaView>;
+  return <SafeAreaView style={styles.safe}><InterstitialAdManager ref={interstitialRef} /><StatusBar barStyle="light-content" backgroundColor={navy} /><View style={styles.topbar}><View><Text style={styles.brandSmall}>WREN & MARTIN</Text><Text style={styles.brand}>Grammar Master</Text></View>{!isExam ? <TouchableOpacity onPress={() => navigateTo("MCQs")} style={[styles.mcqTopButton, tab === "MCQs" && styles.mcqTopButtonActive]}><Text style={styles.mcqTopButtonText}>MCQs</Text></TouchableOpacity> : null}<View style={styles.avatar}><Text style={styles.avatarText}>G</Text></View></View><View style={styles.screen}>{currentScreen || Home()}</View>{isExam ? null : <View style={styles.bottomNav}>{nav.map(n => <TouchableOpacity key={n.id} onPress={() => resetNavigation(n.id)} style={styles.navItem}><Text style={[styles.navIcon, tab === n.id && styles.navActive]}>{n.icon}</Text><Text style={[styles.navLabel, tab === n.id && styles.navActive]}>{n.label}</Text></TouchableOpacity>)}</View>}</SafeAreaView>;
 }
 
 const styles = StyleSheet.create({
@@ -839,6 +839,9 @@ const styles = StyleSheet.create({
   avatar: { width: 38, height: 38, borderRadius: 14, backgroundColor: colors.slateDark, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.slate },
   avatarText: { color: gold, fontWeight: "900", fontSize: 16 },
   screen: { flex: 1, backgroundColor: bg },
+  loadingState: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: bg, padding: 24 },
+  loadingTitle: { color: navy, fontSize: 22, fontWeight: "900" },
+  loadingText: { color: muted, fontSize: 13, marginTop: 10, textAlign: "center" },
   content: { padding: 20, paddingBottom: 34 },
   hero: { backgroundColor: navy, borderRadius: 24, padding: 22, marginBottom: 26, overflow: "hidden" },
   heroKicker: { color: gold, fontSize: 9, letterSpacing: 1.8, fontWeight: "800" },
