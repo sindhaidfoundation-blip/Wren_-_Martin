@@ -8,6 +8,7 @@ import { lessons, dailyQuestions, sindhiTranslations } from "./src/data/lessons"
 import { topicDetails } from "./src/data/topicDetails";
 const { createEmptyStats, restoreProgress, createProgressSnapshot, createQueuedProgressWriter } = require("./src/utils/progressStorage");
 const { calculateQuizResult, buildLessonBreakdown, createQuizAttempt, createWrongAnswerRecords, mergeWrongAnswers } = require("./src/utils/quizEngine");
+const { mergeLessonMastery, getLessonMastery } = require("./src/utils/lessonMastery");
 const { shuffleQuestionOptions } = require("./src/utils/quizOptions");
 const { buildDailyPracticeSet } = require("./src/utils/dailyPractice");
 const DAILY_PRACTICE_QUESTION_COUNT = 10;
@@ -493,7 +494,11 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
     if (isExam) setExamCompletedDate(today);
     const isDaily = !selected && !isExam && !isMistakePractice;
     const title = isExam ? "Full course exam" : isMistakePractice ? "Mistake review" : selected ? selected.title : "Daily practice";
-    const lessonBreakdown = isExam ? buildLessonBreakdown(quiz, answers, lessons) : [];
+    const lessonBreakdown = isExam || isMistakePractice
+      ? buildLessonBreakdown(quiz, answers, lessons).filter(item => item.total > 0)
+      : selected
+        ? [{ lessonId: selected.id, title: selected.title, correct: result.correct, total: result.total, percent: result.percent }]
+        : [];
     const attempt = createQuizAttempt({
       title,
       lessonId: selected ? selected.id : null,
@@ -514,6 +519,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
       lastPracticeDate: isDaily ? today : old.lastPracticeDate,
       dailyPracticeDates: isDaily ? [...new Set([...(old.dailyPracticeDates || []), today])].slice(-90) : (old.dailyPracticeDates || []),
       quizHistory: [attempt, ...(old.quizHistory || [])].slice(0, 20),
+      lessonMastery: mergeLessonMastery(old.lessonMastery, lessonBreakdown, today),
       wrongAnswers: mergeWrongAnswers(old.wrongAnswers, newWrongAnswers, quiz, answers, isMistakePractice)
     }));
     if (isDaily) setDailyDone(true);
@@ -522,6 +528,8 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
     setShowResult(true);
   }
   function bestScoreFor(lessonId) {
+    const savedBest = stats.lessonMastery && stats.lessonMastery[lessonId];
+    if (savedBest && Number.isInteger(savedBest.bestPercent)) return savedBest.bestPercent;
     const attempts = (stats.quizHistory || []).filter(item => item.lessonId === lessonId && item.total > 0);
     return attempts.length ? Math.max(...attempts.map(item => item.percent)) : null;
   }
@@ -548,12 +556,16 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
     date.setDate(date.getDate() + offset);
     return { key, label: date.toLocaleDateString("en", { weekday: "short" }), active: practiceDates.has(key), today: offset === 0 };
   });
-  const weakestLessons = lessons.map(lesson => {
-    const attempts = (stats.quizHistory || []).flatMap(item => item.lessonId === lesson.id ? [{ total: item.total, correct: item.correct }] : (item.lessonBreakdown || []).filter(part => part.lessonId === lesson.id));
-    const total = attempts.reduce((sum, item) => sum + item.total, 0);
-    const correct = attempts.reduce((sum, item) => sum + item.correct, 0);
-    return { ...lesson, total, percent: total ? Math.round((correct / total) * 100) : 0 };
-  }).filter(item => item.total > 0).sort((a, b) => a.percent - b.percent || b.total - a.total).slice(0, 3);
+  const topicMastery = lessons.map(lesson => ({
+    ...lesson,
+    ...getLessonMastery(stats.lessonMastery, lesson.id)
+  }));
+  const practicedTopicCount = topicMastery.filter(item => item.questionsAnswered > 0).length;
+  const masteredTopicCount = topicMastery.filter(item => item.isMastered).length;
+  const weakestLessons = topicMastery
+    .filter(item => item.questionsAnswered > 0)
+    .sort((a, b) => a.accuracyPercent - b.accuracyPercent || b.questionsAnswered - a.questionsAnswered)
+    .slice(0, 3);
 
   const renderLessonCard = (item, index) => (
     <TouchableOpacity key={item.id} onPress={() => openLesson(item)} style={styles.lessonCard}>
@@ -813,9 +825,10 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
       <Header eyebrow="YOUR LEARNING JOURNEY" title="Your progress" subtitle="Every lesson brings you closer to confident English." />
       <View style={styles.statsGrid}><View style={styles.statCard}><Text style={styles.statNumber}>{completed.length}</Text><Text style={styles.statLabel}>LESSONS DONE</Text></View><View style={styles.statCard}><Text style={styles.statNumber}>{lessons.length - completed.length}</Text><Text style={styles.statLabel}>REMAINING</Text></View></View>
       <View style={styles.statsGrid}><View style={styles.statCard}><Text style={styles.statNumber}>{stats.quizzesTaken}</Text><Text style={styles.statLabel}>QUIZ ATTEMPTS</Text></View><View style={styles.statCard}><Text style={styles.statNumber}>{stats.questionsAnsweredCorrectly}</Text><Text style={styles.statLabel}>CORRECT ANSWERS</Text></View></View>
+      <View style={styles.statsGrid}><View style={styles.statCard}><Text style={styles.statNumber}>{practicedTopicCount}</Text><Text style={styles.statLabel}>TOPICS PRACTISED</Text></View><View style={styles.statCard}><Text style={styles.statNumber}>{masteredTopicCount}</Text><Text style={styles.statLabel}>TOPICS MASTERED</Text></View></View>
       <View style={styles.progressCard}><Text style={styles.panelLabel}>DAILY PRACTICE</Text><View style={styles.streakHeader}><View><Text style={styles.progressBig}>{currentStreak}</Text><Text style={styles.cardSub}>Day current streak</Text></View><View style={styles.activeDays}><Text style={styles.activeDaysNumber}>{practiceDates.size}</Text><Text style={styles.activeDaysLabel}>ACTIVE DAYS</Text></View></View><Text style={styles.cardSub}>{stats.dailySessions} practice sessions completed</Text><Text style={styles.weekLabel}>LAST 7 DAYS</Text><View style={styles.weekRow}>{weeklyActivity.map(day => <View key={day.key} style={styles.weekDay}><View style={[styles.weekDot, day.active && styles.weekDotActive, day.today && styles.weekDotToday]}><Text style={[styles.weekCheck, day.active && styles.weekCheckActive]}>{day.active ? "✓" : "·"}</Text></View><Text style={[styles.weekDayLabel, day.today && styles.weekDayToday]}>{day.label}</Text></View>)}</View></View>
       <View style={styles.progressCard}><Text style={styles.panelLabel}>RECENT QUIZ RESULTS</Text>{(stats.quizHistory || []).length ? stats.quizHistory.slice(0, 5).map((item, index) => <View key={item.date + item.title + index} style={styles.historyRow}><View style={{ flex: 1 }}><Text style={styles.cardTitle}>{item.title}</Text><Text style={styles.cardSub}>{item.date} · {item.correct}/{item.total} correct</Text></View><Text style={styles.historyScore}>{item.percent}%</Text></View>) : <Text style={styles.emptyText}>Your quiz results will appear here after your first attempt.</Text>}</View>
-      <View style={styles.progressCard}><Text style={styles.panelLabel}>TOPICS TO REVISIT</Text>{weakestLessons.length ? weakestLessons.map(item => <TouchableOpacity key={item.id} style={styles.weakRow} onPress={() => openLesson(item)}><View style={{ flex: 1 }}><Text style={styles.cardTitle}>{item.title}</Text><Text style={styles.cardSub}>{item.total} questions answered · tap to review lesson</Text><View style={styles.weakTrack}><View style={[styles.weakFill, { width: item.percent + "%" }]} /></View></View><Text style={styles.weakPercent}>{item.percent}%</Text></TouchableOpacity>) : <Text style={styles.emptyText}>Complete a lesson quiz to discover which grammar topics need more practice.</Text>}</View>
+      <View style={styles.progressCard}><Text style={styles.panelLabel}>TOPICS TO REVISIT</Text>{weakestLessons.length ? weakestLessons.map(item => <TouchableOpacity key={item.id} style={styles.weakRow} onPress={() => openLesson(item)}><View style={{ flex: 1 }}><Text style={styles.cardTitle}>{item.title}</Text><Text style={styles.cardSub}>{item.questionsAnswered} questions · {item.attempts} attempts · {item.masteryLabel}</Text><View style={styles.weakTrack}><View style={[styles.weakFill, { width: item.percent + "%" }]} /></View></View><Text style={styles.weakPercent}>{item.accuracyPercent}%</Text></TouchableOpacity>) : <Text style={styles.emptyText}>Complete a lesson quiz or full-course exam to build your all-time topic mastery record.</Text>}</View>
       <View style={styles.progressCard}><Text style={styles.panelLabel}>REVIEW YOUR MISTAKES</Text>{(stats.wrongAnswers || []).length ? stats.wrongAnswers.slice(0, 10).map((item, index) => <TouchableOpacity key={item.date + item.question + index} disabled={!item.lessonId} onPress={() => { const lesson = lessons.find(entry => entry.id === item.lessonId); if (lesson) openLesson(lesson); }} style={styles.mistakeRow} accessibilityRole={item.lessonId ? "button" : undefined} accessibilityLabel={item.lessonId ? `Review lesson: ${item.lessonTitle}` : undefined}><Text style={styles.mistakeQuestion}>{item.question}</Text><Text style={styles.mistakeWrong}>Your answer: {item.selectedAnswer || "No answer"}</Text><Text style={styles.mistakeCorrect}>Correct answer: {item.correctAnswer}</Text>{item.explanation ? <Text style={styles.cardSub}>{item.explanation}</Text> : null}<Text style={styles.mistakeMeta}>{item.lessonTitle} · {item.date}{item.lessonId ? " · TAP TO REVIEW LESSON ›" : ""}</Text></TouchableOpacity>) : <Text style={styles.emptyText}>No mistakes recorded yet. Incorrect answers from completed quizzes will appear here.</Text>}</View>
       <View style={styles.progressCard}><Text style={styles.panelLabel}>COURSE COMPLETION</Text><Text style={styles.progressBig}>{progress}%</Text><View style={styles.progressTrack}><View style={[styles.progressFill, { width: progress + "%" }]} /></View><Text style={styles.cardSub}>{completed.length} of {lessons.length} lessons completed</Text></View>
       <Text style={styles.sectionTitle}>Completed lessons</Text>
