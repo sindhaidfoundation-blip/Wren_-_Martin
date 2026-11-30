@@ -1,5 +1,7 @@
 "use strict";
 
+const { sanitizeLessonMastery, buildLessonMasteryFromHistory } = require("./lessonMastery");
+
 function isRecord(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
@@ -22,7 +24,8 @@ function createEmptyStats() {
     lastPracticeDate: null,
     dailyPracticeDates: [],
     quizHistory: [],
-    wrongAnswers: []
+    wrongAnswers: [],
+    lessonMastery: {}
   };
 }
 
@@ -150,6 +153,10 @@ function sanitizeStats(rawStats, validLessonIds) {
       .slice(0, 50)
     : [];
 
+  const lessonMastery = Object.prototype.hasOwnProperty.call(rawStats, "lessonMastery")
+    ? sanitizeLessonMastery(rawStats.lessonMastery, validLessonIds)
+    : buildLessonMasteryFromHistory(quizHistory, validLessonIds);
+
   return {
     quizzesTaken: nonNegativeInteger(rawStats.quizzesTaken),
     questionsAnsweredCorrectly: nonNegativeInteger(rawStats.questionsAnsweredCorrectly),
@@ -157,7 +164,8 @@ function sanitizeStats(rawStats, validLessonIds) {
     lastPracticeDate: isDateKey(rawStats.lastPracticeDate) ? rawStats.lastPracticeDate : null,
     dailyPracticeDates,
     quizHistory,
-    wrongAnswers
+    wrongAnswers,
+    lessonMastery
   };
 }
 
