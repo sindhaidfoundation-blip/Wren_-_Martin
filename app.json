@@ -2,14 +2,11 @@
   "expo": {
     "name": "Wren & Martin Grammar Master",
     "slug": "wren-martin-grammar-master",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "web": {
       "bundler": "metro"
-    },
-    "experiments": {
-      "baseUrl": "/Wren_-_Martin"
     },
     "ios": {
       "supportsTablet": true,
@@ -21,7 +18,8 @@
         "backgroundColor": "#101C3A",
         "foregroundImage": "./assets/icon.png"
       },
-      "allowBackup": false
+      "allowBackup": false,
+      "versionCode": 2
     },
     "plugins": [
       [
