@@ -93,7 +93,7 @@ function mergeLessonMastery(existing, breakdown, date) {
       correctAnswers,
       bestPercent: Math.max(previous.bestPercent, percent),
       lastPercent: percent,
-      lastPracticed: isDateKey(date) ? date : null
+      lastPracticed: isDateKey(date) ? date : previous.lastPracticed
     };
   });
 
