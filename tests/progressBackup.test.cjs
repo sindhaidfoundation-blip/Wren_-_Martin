@@ -136,6 +136,49 @@ test("drops only an incompatible exam session while preserving learning progress
   assert.equal(restored.examSession, null);
 });
 
+test("restores the exact saved exam questions after the course bank expands", () => {
+  const savedQuestions = [
+    { q: "Old question one", options: ["A", "B", "C"], answer: 1, why: "B is correct.", lessonId: "sentence", lessonTitle: "The Sentence" },
+    { q: "Old question two", options: ["Yes", "No"], answer: 0, why: "Yes is correct.", lessonId: "nouns", lessonTitle: "Nouns" }
+  ];
+  const expandedBank = [...questions, { options: ["New", "Added"] }];
+  const restored = parseProgressSnapshot(validSnapshot({
+    examSession: {
+      deadline: 1900000000000,
+      totalQuestions: savedQuestions.length,
+      questions: savedQuestions,
+      answers: { 0: 1, 1: 0 }
+    }
+  }), lessonIds, expandedBank);
+
+  assert.deepEqual(restored.examSession.questions.map(item => item.q), ["Old question one", "Old question two"]);
+  assert.deepEqual(restored.examSession.answers, { 0: 1, 1: 0 });
+  assert.equal(restored.examSession.questions[0].options[1], "B");
+});
+
+test("restores a legacy exam as the matching prefix when lessons are appended", () => {
+  const expandedBank = [...questions, { q: "New question", options: ["New", "Added"], answer: 0 }];
+  const restored = parseProgressSnapshot(validSnapshot(), lessonIds, expandedBank);
+
+  assert.equal(restored.examSession.questions.length, 2);
+  assert.equal(restored.examSession.questions[0].options[0], "A");
+});
+
+test("rejects an invalid saved exam question snapshot without losing other progress", () => {
+  const restored = parseProgressSnapshot(validSnapshot({
+    examSession: {
+      deadline: 1900000000000,
+      totalQuestions: 1,
+      questions: [{ q: "Broken", options: ["Only one"], answer: 0 }],
+      answers: { 0: 0 }
+    }
+  }), lessonIds, questions);
+
+  assert.deepEqual(restored.completed, ["sentence"]);
+  assert.equal(restored.stats.quizzesTaken, 2);
+  assert.equal(restored.examSession, null);
+});
+
 test("restores the backup when the primary snapshot is corrupt", () => {
   const backup = serializeProgressSnapshot(validSnapshot(), 123);
   const restored = selectProgressSnapshot("{broken", backup, lessonIds, questions);
