@@ -228,12 +228,15 @@ function AppContent() {
     let active = true;
     async function loadProgress() {
       try {
-        const [saved, backup] = await Promise.all([
+        const [primaryRead, backupRead] = await Promise.allSettled([
           AsyncStorage.getItem(STORAGE_KEY),
           AsyncStorage.getItem(BACKUP_STORAGE_KEY)
         ]);
         if (!active) return;
 
+        const saved = primaryRead.status === "fulfilled" ? primaryRead.value : null;
+        const backup = backupRead.status === "fulfilled" ? backupRead.value : null;
+        const readFailed = primaryRead.status === "rejected" || backupRead.status === "rejected";
         const restored = selectProgressSnapshot(saved, backup, lessons.map(item => item.id), fullCourseQuestions);
         if (restored) {
           const parsed = restored.data;
@@ -261,12 +264,12 @@ function AppContent() {
             setExamCertificateId(savedExam.certificateId || createCertificateId());
             resetNavigation("Quiz");
           }
-        } else if (!saved && !backup) {
+        } else if (!readFailed && !saved && !backup) {
           // A fresh installation can safely start writing its first snapshot.
           setStorageWriteEnabled(true);
         } else {
-          // Keep unreadable copies untouched until the learner creates new progress.
-          setStorageRecoveryNotice("Neither saved copy could be read. Your existing files have been left untouched; new progress will be saved after your next completed lesson, quiz or exam.");
+          // Keep unreadable or unverified copies untouched until the learner creates new progress.
+          setStorageRecoveryNotice("Saved progress could not be recovered. Existing copies have been left untouched; new progress will be saved after your next completed lesson, quiz or exam.");
         }
       } catch (error) {
         setStorageRecoveryNotice("Saved progress could not be checked. It has been left untouched for now.");
