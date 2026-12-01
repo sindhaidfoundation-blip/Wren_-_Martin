@@ -134,9 +134,54 @@ function sanitizeStats(raw, validLessonIds) {
   };
 }
 
-function sanitizeExamSession(raw, questions) {
-  if (!isRecord(raw) || !Array.isArray(questions) || questions.length < 1) return null;
-  if (!Number.isFinite(raw.deadline) || raw.totalQuestions !== questions.length) return null;
+function sanitizeExamQuestion(raw, validLessonIds) {
+  if (
+    !isRecord(raw) ||
+    typeof raw.q !== "string" ||
+    !raw.q.trim() ||
+    !Array.isArray(raw.options) ||
+    raw.options.length < 2 ||
+    raw.options.length > 6 ||
+    raw.options.some(option => typeof option !== "string" || !option.trim()) ||
+    !Number.isInteger(raw.answer) ||
+    raw.answer < 0 ||
+    raw.answer >= raw.options.length
+  ) return null;
+
+  const question = {
+    q: raw.q.trim().slice(0, 1200),
+    options: raw.options.map(option => option.trim().slice(0, 500)),
+    answer: raw.answer,
+    why: typeof raw.why === "string" ? raw.why.slice(0, 2400) : ""
+  };
+  if (typeof raw.urduWhy === "string") question.urduWhy = raw.urduWhy.slice(0, 2400);
+  if (typeof raw.lessonTitle === "string") question.lessonTitle = raw.lessonTitle.slice(0, 160);
+  if (typeof raw.lessonId === "string" && validLessonIds.has(raw.lessonId)) question.lessonId = raw.lessonId;
+  return question;
+}
+
+function sanitizeExamSession(raw, fullCourseQuestions, validLessonIds) {
+  if (!isRecord(raw) || !Array.isArray(fullCourseQuestions) || fullCourseQuestions.length < 1) return null;
+  if (
+    !Number.isFinite(raw.deadline) ||
+    !Number.isSafeInteger(raw.totalQuestions) ||
+    raw.totalQuestions < 1 ||
+    raw.totalQuestions > 500
+  ) return null;
+
+  let questions;
+  if (Array.isArray(raw.questions)) {
+    if (raw.questions.length !== raw.totalQuestions) return null;
+    questions = raw.questions.map(question => sanitizeExamQuestion(question, validLessonIds));
+  } else {
+    // Older releases stored only the count and answers. Lessons are appended
+    // to the course, so keep the matching prefix for those legacy sessions.
+    if (raw.totalQuestions > fullCourseQuestions.length) return null;
+    questions = fullCourseQuestions
+      .slice(0, raw.totalQuestions)
+      .map(question => sanitizeExamQuestion(question, validLessonIds));
+  }
+  if (!questions.length || questions.some(question => !question)) return null;
 
   const answers = {};
   if (isRecord(raw.answers)) {
@@ -149,7 +194,6 @@ function sanitizeExamSession(raw, questions) {
         Number.isSafeInteger(index) &&
         index >= 0 &&
         index < questions.length &&
-        Array.isArray(options) &&
         Number.isInteger(answer) &&
         answer >= 0 &&
         answer < options.length
@@ -162,6 +206,7 @@ function sanitizeExamSession(raw, questions) {
   return {
     deadline: raw.deadline,
     totalQuestions: questions.length,
+    questions,
     answers,
     certificateId: typeof raw.certificateId === "string" ? raw.certificateId.slice(0, 100) : null
   };
@@ -196,7 +241,7 @@ function parseProgressSnapshot(raw, lessonIds, fullCourseQuestions) {
     ? [...new Set(parsed.completed.filter(id => typeof id === "string" && validLessonIds.has(id)))]
     : [];
   const questions = Array.isArray(fullCourseQuestions) ? fullCourseQuestions : [];
-  const examSession = sanitizeExamSession(parsed.examSession, questions);
+  const examSession = sanitizeExamSession(parsed.examSession, questions, validLessonIds);
 
   // Preserve additional app-owned fields so a newer feature can coexist with
   // this backup layer without having its data silently discarded.
