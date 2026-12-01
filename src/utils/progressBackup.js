@@ -107,7 +107,23 @@ function sanitizeStats(raw, validLessonIds) {
       })
     : [];
 
+  const preservedFields = {};
+  Object.keys(raw).forEach(key => {
+    if (![
+      "quizzesTaken",
+      "questionsAnsweredCorrectly",
+      "dailySessions",
+      "lastPracticeDate",
+      "dailyPracticeDates",
+      "quizHistory",
+      "wrongAnswers"
+    ].includes(key)) {
+      preservedFields[key] = raw[key];
+    }
+  });
+
   return {
+    ...preservedFields,
     quizzesTaken: nonNegativeInteger(raw.quizzesTaken),
     questionsAnsweredCorrectly: nonNegativeInteger(raw.questionsAnsweredCorrectly),
     dailySessions: nonNegativeInteger(raw.dailySessions),
