@@ -11,8 +11,8 @@ const {
 
 const lessonIds = ["sentence", "nouns"];
 const questions = [
-  { options: ["A", "B", "C", "D"] },
-  { options: ["True", "False"] }
+  { q: "Question one", options: ["A", "B", "C", "D"], answer: 2, why: "C is correct.", lessonId: "sentence", lessonTitle: "The Sentence" },
+  { q: "Question two", options: ["True", "False"], answer: 0, why: "True is correct.", lessonId: "nouns", lessonTitle: "Nouns" }
 ];
 
 function validSnapshot(overrides = {}) {
@@ -141,7 +141,7 @@ test("restores the exact saved exam questions after the course bank expands", ()
     { q: "Old question one", options: ["A", "B", "C"], answer: 1, why: "B is correct.", lessonId: "sentence", lessonTitle: "The Sentence" },
     { q: "Old question two", options: ["Yes", "No"], answer: 0, why: "Yes is correct.", lessonId: "nouns", lessonTitle: "Nouns" }
   ];
-  const expandedBank = [...questions, { options: ["New", "Added"] }];
+  const expandedBank = [...questions, { q: "New question", options: ["New", "Added"], answer: 0, why: "New is correct." }];
   const restored = parseProgressSnapshot(validSnapshot({
     examSession: {
       deadline: 1900000000000,
@@ -157,7 +157,7 @@ test("restores the exact saved exam questions after the course bank expands", ()
 });
 
 test("restores a legacy exam as the matching prefix when lessons are appended", () => {
-  const expandedBank = [...questions, { q: "New question", options: ["New", "Added"], answer: 0 }];
+  const expandedBank = [...questions, { q: "New question", options: ["New", "Added"], answer: 0, why: "New is correct." }];
   const restored = parseProgressSnapshot(validSnapshot(), lessonIds, expandedBank);
 
   assert.equal(restored.examSession.questions.length, 2);
