@@ -252,7 +252,7 @@ function AppContent() {
           if (savedExam) {
             setSelected(null);
             setIsExam(true);
-            setQuiz(fullCourseQuestions);
+            setQuiz(savedExam.questions);
             setAnswers(savedExam.answers);
             setShowResult(false);
             setQuizRecorded(false);
@@ -302,6 +302,7 @@ function AppContent() {
     const examSession = isExam && examDeadline && !showResult && quiz ? {
       deadline: examDeadline,
       answers,
+      questions: quiz,
       totalQuestions: quiz.length,
       certificateId: examCertificateId
     } : null;
