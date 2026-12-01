@@ -82,6 +82,23 @@ test("filters unknown lessons, impossible dates and invalid history records", ()
   assert.equal(restored.stats.quizHistory[0].percent, 50);
 });
 
+test("preserves app-owned progress extensions such as cumulative lesson mastery", () => {
+  const mastery = {
+    nouns: {
+      attempts: 3,
+      questionsAssessed: 15,
+      correctAnswers: 13,
+      accuracyPercent: 87
+    }
+  };
+  const restored = parseProgressSnapshot({
+    completed: [],
+    stats: { lessonMastery: mastery }
+  }, lessonIds, questions);
+
+  assert.deepEqual(restored.stats.lessonMastery, mastery);
+});
+
 test("keeps a wrong answer's original option indexes and explanations", () => {
   const restored = parseProgressSnapshot({
     completed: [],
