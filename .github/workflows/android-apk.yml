@@ -188,7 +188,12 @@ jobs:
           disable-animations: true
           script: |
             adb install -r app/app-release.apk
-            adb logcat -c
+            # Clearing logcat is diagnostic housekeeping, not an app health check.
+            # Some older API 26 emulator images return a non-zero status here even
+            # though the emulator and app are usable; do not abort the launch test.
+            if ! adb logcat -c; then
+              echo "::warning::Could not clear the API ${{ matrix.api-level }} emulator log buffer; continuing with the launch checks."
+            fi
             adb shell monkey -p com.grammar.master.wrenmartin 1
             sleep 45
             test -n "$(adb shell pidof com.grammar.master.wrenmartin)"
