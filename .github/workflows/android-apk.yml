@@ -8,6 +8,12 @@ on:
     paths:
       - "**"
       - ".github/workflows/android-apk.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "**"
+      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
@@ -39,6 +45,7 @@ jobs:
         run: npx expo prebuild --platform android --non-interactive --clean
 
       - name: Configure private Google Play upload signing
+        if: github.event_name != 'pull_request'
         env:
           ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
@@ -96,6 +103,7 @@ jobs:
           echo "Release signing configured from encrypted GitHub Actions secrets."
 
       - name: Export public upload-key certificate for Huawei AppGallery
+        if: github.event_name != 'pull_request'
         env:
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
           ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
@@ -109,6 +117,7 @@ jobs:
           test -s upload_certificate.pem
 
       - name: Build release APK
+        if: github.event_name != 'pull_request'
         working-directory: android
         env:
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
@@ -119,6 +128,7 @@ jobs:
           ./gradlew assembleRelease --no-daemon
 
       - name: Build Android App Bundle for Play Store
+        if: github.event_name != 'pull_request'
         working-directory: android
         env:
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
@@ -126,11 +136,19 @@ jobs:
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
         run: ./gradlew bundleRelease --no-daemon
 
+      - name: Build unsigned APK and App Bundle for pull request validation
+        if: github.event_name == 'pull_request'
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease --no-daemon
+
       - name: Remove private upload keystore
         if: always()
         run: rm -f android/app/wren-martin-upload.jks
 
       - name: Upload Play Store AAB
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: wren-martin-play-store-aab
@@ -139,6 +157,7 @@ jobs:
           retention-days: 14
 
       - name: Upload Huawei public upload-key certificate
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: huawei-upload-key-certificate
