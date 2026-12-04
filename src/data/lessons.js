@@ -5700,7 +5700,59 @@ export const lessons = [
       { q: "Which sentence uses the Past Perfect tense?", options: ["I had finished before noon.", "I finish at noon.", "I was finishing at noon.", "I will finish at noon."], answer: 0, why: "Past Perfect uses had + past participle (V3)." }
     ],
   },
-]; 
+
+  {
+    id: "advanced-conditionals",
+    title: "Advanced Conditional Sentences",
+    subtitle: "Mixed conditionals, inversion and implied conditions",
+    urdu: "Advanced Conditional Sentences میں شرط اور نتیجے کا تعلق مختلف زمانوں میں ہو سکتا ہے۔ Mixed Conditional میں ماضی کی شرط کا اثر حال پر پڑتا ہے۔ رسمی انداز میں Had، Were یا Should کو subject سے پہلے لا کر If حذف کیا جا سکتا ہے۔",
+    level: "Advanced", duration: "14 min",
+    rule: "Mixed conditionals connect different time frames: a past condition may have a present result, or a present/general condition may explain a past result. In formal conditional inversion, had, were or should can move before the subject while if is omitted.",
+    example: "If I had accepted the offer, I would be living abroad now. / Had I known, I would have called.",
+    extraExamples: ["If she were more patient, she would have handled yesterday's delay calmly.", "Had the team checked the figures, it would have avoided the error.", "Should you need further guidance, contact the course tutor."],
+    breakdown: [["If I had accepted the offer", "Past condition", "ماضی کی نامکمل شرط"], ["I would be living abroad now", "Present result", "ماضی کی شرط کا موجودہ نتیجہ"], ["Had I known", "Conditional inversion", "If I had known کی رسمی صورت"]],
+    quiz: [
+      { q: "Which sentence has a past condition with a present result?", options: ["If I study, I will pass.", "If I had taken the job, I would live in Lahore now.", "If it rains, we stay inside.", "If she calls, tell me."], answer: 1, why: "The condition refers to an unreal past choice, while the result describes the present." },
+      { q: "Choose the correct inversion of 'If he had arrived earlier, he would have met us.'", options: ["Had he arrived earlier, he would have met us.", "Did he had arrived earlier, he would meet us.", "If had he arrived earlier, he met us.", "Were he arrived earlier, he would have met us."], answer: 0, why: "Had + subject + past participle can replace if + subject + had + past participle." },
+      { q: "Which word begins the formal clause '___ you need help, contact the tutor'?", options: ["Should", "Would", "Did", "Has"], answer: 0, why: "Should you need help is a formal alternative to If you should need help." },
+      { q: "In 'If she were organised, she would have finished yesterday', what is the time relationship?", options: ["Past condition, future result", "Present/general condition, past result", "Past condition, present result", "Two real future events"], answer: 1, why: "Were organised describes an unreal present/general condition; would have finished refers to a past result." }
+    ]
+  },
+  {
+    id: "modifier-placement",
+    title: "Modifier Placement and Dangling Modifiers",
+    subtitle: "Keep descriptive phrases next to the words they explain",
+    urdu: "Modifier ایسا لفظ یا فقرہ ہے جو کسی دوسرے لفظ کے بارے میں اضافی معلومات دیتا ہے۔ اسے اس لفظ کے قریب رکھیں جس کی وضاحت مقصود ہو۔ Dangling Modifier میں مطلوبہ subject واضح نہیں ہوتا، اس لیے جملے کو دوبارہ ترتیب دیں۔",
+    level: "Advanced", duration: "12 min",
+    rule: "Place a modifier close to the word it describes. A misplaced modifier creates an unintended meaning; a dangling modifier has no clear grammatical word to modify. Introductory participial phrases normally describe the subject that follows.",
+    example: "After reading the report, Maya revised the proposal.",
+    extraExamples: ["She drove for almost six hours. (Almost describes the duration.)", "While I was walking to school, the rain began.", "The student wearing a blue jacket answered first."],
+    breakdown: [["After reading the report", "Introductory modifier", "ابتدائی وضاحتی فقرہ"], ["Maya", "Modified subject", "وہ شخص جس نے رپورٹ پڑھی"], ["wearing a blue jacket", "Participial modifier", "طالب علم کی وضاحت کرنے والا فقرہ"]],
+    quiz: [
+      { q: "Which sentence fixes the dangling modifier 'Driving to work, the traffic became heavy'?", options: ["Driving to work, the traffic was heavy.", "While I was driving to work, the traffic became heavy.", "The traffic driving to work became heavy.", "Driving, heavy traffic became."], answer: 1, why: "The revised sentence names the person who was driving, so the introductory clause has a clear subject." },
+      { q: "Where should a modifier usually be placed?", options: ["Far from its target", "Next to the word it describes", "Always at the end", "Only before the subject"], answer: 1, why: "Close placement makes the intended relationship clear." },
+      { q: "What is unclear in 'She served sandwiches to the children on paper plates'?", options: ["The phrase may appear to describe the children", "The verb is missing", "The sentence has no object", "The tense is incorrect"], answer: 0, why: "Place on paper plates beside sandwiches to avoid suggesting the children are on plates." },
+      { q: "Choose the clearest sentence.", options: ["Covered in dust, I cleaned the old desk.", "I cleaned the old desk covered in dust.", "Covered in dust, the cleaning happened.", "The desk, I covered in dust, cleaned."], answer: 1, why: "Covered in dust is placed beside the desk, the thing it describes." }
+    ]
+  },
+  {
+    id: "reported-speech-advanced",
+    title: "Advanced Reported Speech",
+    subtitle: "Reporting questions, commands and changing perspective",
+    urdu: "Reported Speech میں کسی کی بات اپنے الفاظ میں بیان کی جاتی ہے۔ سوال کو بیان کرتے وقت عام جملے کی ترتیب استعمال کریں، یعنی subject پہلے اور verb بعد میں۔ Pronouns، زمانہ اور وقت کے الفاظ بولنے کے وقت اور موجودہ صورتِ حال کے مطابق بدل سکتے ہیں۔",
+    level: "Advanced", duration: "13 min",
+    rule: "Reported questions use statement word order and no question mark inside the reporting clause. Yes/no questions commonly use if or whether. Commands and requests are reported with an object followed by a to-infinitive; pronouns and time expressions change only when the context requires it.",
+    example: "Direct: 'Where do you work?' Sara asked me. Reported: Sara asked me where I worked.",
+    extraExamples: ["He asked whether the library was open.", "The coach told us to arrive before nine.", "Mina asked me not to share the message.", "Ali said, 'I will call you tomorrow.' Later: Ali said that he would call me the next day."],
+    breakdown: [["where", "Question word", "سوال کا لفظ برقرار رہتا ہے"], ["I worked", "Statement word order", "Reported question میں subject پہلے آتا ہے"], ["told us to arrive", "Reported instruction", "ہدایت کے لیے object کے بعد to-infinitive"]],
+    quiz: [
+      { q: "Choose the correct report: 'Where are you going?' he asked me.", options: ["He asked me where was I going.", "He asked me where I was going.", "He asked where am I going?", "He asked me where did I go."], answer: 1, why: "Reported questions use statement word order: subject followed by verb." },
+      { q: "How is a yes/no question commonly introduced?", options: ["That only", "If or whether", "To", "Because"], answer: 1, why: "If and whether introduce reported yes/no questions." },
+      { q: "Report: 'Please close the window,' she said to Omar.", options: ["She asked Omar close the window.", "She asked Omar to close the window.", "She said Omar that close the window.", "She asked to Omar closing the window."], answer: 1, why: "Requests use ask + object + to-infinitive." },
+      { q: "Choose the correct report: 'Do not touch the switch,' the guard said.", options: ["The guard warned us not to touch the switch.", "The guard warned us do not touch the switch.", "The guard said us to not touched the switch.", "The guard asked that we not touching switch."], answer: 0, why: "Negative commands use not to + base verb after the reporting object." }
+    ]
+  },
+];
 
 export const sindhiTranslations = {
   "the-sentence": "Sentence لفظن جو اهڙو مجموعو آهي جيڪو پورو مطلب ڏئي. جملن جا چار قسم آهن: بياني، سوالي، حڪمي ۽ عجب وارا. هر جملي جا ٻه حصا Subject ۽ Predicate هوندا آهن.",
