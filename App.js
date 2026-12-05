@@ -10,7 +10,7 @@ import AdBanner from "./src/components/AdBanner";
 import InterstitialAdManager from "./src/components/InterstitialAdManager";
 import { lessons, dailyQuestions, sindhiTranslations } from "./src/data/lessons";
 import { topicDetails } from "./src/data/topicDetails";
-import { calculatePracticeStreaks } from "./src/utils/practiceStreaks";
+import { calculatePracticeStreaks } from "./src/utils/practiceStreaks.mjs";
 
 const { colors } = theme;
 const navy = colors.navy;
