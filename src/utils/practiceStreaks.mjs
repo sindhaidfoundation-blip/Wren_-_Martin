@@ -25,7 +25,7 @@ export function calculatePracticeStreaks(practiceDates, today) {
 
   const days = [...new Set((Array.isArray(practiceDates) ? practiceDates : [])
     .map(dayNumber)
-    .filter(value => value !== null))].sort((a, b) => a - b);
+    .filter(value => value !== null && value <= todayNumber))].sort((a, b) => a - b);
 
   let longestStreak = 0;
   let run = 0;
