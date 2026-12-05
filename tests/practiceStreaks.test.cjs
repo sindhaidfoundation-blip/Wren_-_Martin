@@ -20,7 +20,7 @@ test("resets the current streak after a missed day", () => {
 });
 
 test("deduplicates dates and ignores impossible calendar dates", () => {
-  const result = calculatePracticeStreaks(["2026-02-28", "2026-02-28", "2026-02-30", "bad"], "2026-03-01");
+  const result = calculatePracticeStreaks(["2026-02-28", "2026-02-28", "2026-03-01", "2026-02-30", "bad"], "2026-03-01");
   assert.equal(result.currentStreak, 2);
   assert.equal(result.activeDays, 1 + 1); // Feb 28 and Mar 1 are distinct active days only when both are present
 });
