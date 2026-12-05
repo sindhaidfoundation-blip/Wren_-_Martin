@@ -1,6 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { calculatePracticeStreaks } = require("../src/utils/practiceStreaks.js");
+let calculatePracticeStreaks;
+test.before(async () => {
+  ({ calculatePracticeStreaks } = await import("../src/utils/practiceStreaks.mjs"));
+});
 
 test("counts a streak through today", () => {
   assert.deepEqual(calculatePracticeStreaks(["2026-12-03", "2026-12-04", "2026-12-05"], "2026-12-05"), {
@@ -22,7 +25,7 @@ test("resets the current streak after a missed day", () => {
 test("deduplicates dates and ignores impossible calendar dates", () => {
   const result = calculatePracticeStreaks(["2026-02-28", "2026-02-28", "2026-03-01", "2026-02-30", "bad"], "2026-03-01");
   assert.equal(result.currentStreak, 2);
-  assert.equal(result.activeDays, 1 + 1); // Feb 28 and Mar 1 are distinct active days only when both are present
+  assert.equal(result.activeDays, 2);
 });
 
 test("handles leap day as a real calendar day", () => {
