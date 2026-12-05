@@ -46,3 +46,10 @@ test("returns an empty summary and rejects invalid today", () => {
   });
   assert.throws(() => calculatePracticeStreaks([], "2026-02-30"), /valid YYYY-MM-DD/);
 });
+
+test("ignores future-dated records", () => {
+  const result = calculatePracticeStreaks(["2026-12-04", "2026-12-06"], "2026-12-05");
+  assert.equal(result.currentStreak, 2);
+  assert.equal(result.activeDays, 1);
+  assert.equal(result.lastPracticeDate, "2026-12-04");
+});
