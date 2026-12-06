@@ -6,8 +6,8 @@ const vm = require("node:vm");
 
 const sourcePath = path.join(__dirname, "..", "src", "data", "lessons.js");
 const source = fs.readFileSync(sourcePath, "utf8");
-const executable = source.replace(/\\bexport const\\b/g, "const") +
-  "\\nmodule.exports = { lessons, sindhiTranslations, dailyQuestions };";
+const executable = source.replace(/\bexport const\b/g, "const") +
+  "\nmodule.exports = { lessons, sindhiTranslations, dailyQuestions };";
 const sandbox = { module: { exports: {} } };
 vm.runInNewContext(executable, sandbox, { filename: sourcePath });
 const { lessons, dailyQuestions } = sandbox.module.exports;
@@ -43,7 +43,7 @@ test("grammar lesson bank has unique IDs and complete bilingual teaching content
       assert.equal(typeof lesson[field], "string", lesson.id + ": " + field + " must be text");
       assert.ok(lesson[field].trim(), lesson.id + ": " + field + " must not be empty");
     }
-    assert.match(lesson.urdu, /[\\u0600-\\u06FF]/,
+    assert.match(lesson.urdu, /[\u0600-\u06FF]/,
       lesson.id + ": Urdu explanation should contain Urdu/Arabic-script characters");
     assert.ok(Array.isArray(lesson.quiz), lesson.id + ": quiz must be an array");
     lesson.quiz.forEach((question, questionIndex) =>
