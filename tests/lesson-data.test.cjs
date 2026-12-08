@@ -13,20 +13,31 @@ vm.runInNewContext(executable, sandbox, { filename: sourcePath });
 const { lessons, dailyQuestions } = sandbox.module.exports;
 
 function validQuestion(question, label) {
-  assert.ok(question && typeof question === "object", label + ": question must be an object");
-  assert.equal(typeof question.q, "string", label + ": prompt must be text");
-  assert.ok(question.q.trim().length > 0, label + ": prompt must not be empty");
-  assert.ok(Array.isArray(question.options), label + ": options must be an array");
-  assert.ok(question.options.length >= 2, label + ": provide at least two options");
-  question.options.forEach((option, index) => {
+  assert.ok(question && typeof question === "object", label + ": question must be an object or tuple");
+
+  // The original advanced clause lessons use the legacy tuple format:
+  // [prompt, options, correctIndex, explanation]. Newer lessons use objects.
+  const normalized = Array.isArray(question)
+    ? { q: question[0], options: question[1], answer: question[2], why: question[3] }
+    : question;
+
+  if (Array.isArray(question)) {
+    assert.equal(question.length, 4, label + ": legacy question tuple must have four entries");
+  }
+
+  assert.equal(typeof normalized.q, "string", label + ": prompt must be text");
+  assert.ok(normalized.q.trim().length > 0, label + ": prompt must not be empty");
+  assert.ok(Array.isArray(normalized.options), label + ": options must be an array");
+  assert.ok(normalized.options.length >= 2, label + ": provide at least two options");
+  normalized.options.forEach((option, index) => {
     assert.equal(typeof option, "string", label + ": option " + index + " must be text");
     assert.ok(option.trim().length > 0, label + ": option " + index + " must not be empty");
   });
-  assert.ok(Number.isInteger(question.answer), label + ": answer must be an integer index");
-  assert.ok(question.answer >= 0 && question.answer < question.options.length,
+  assert.ok(Number.isInteger(normalized.answer), label + ": answer must be an integer index");
+  assert.ok(normalized.answer >= 0 && normalized.answer < normalized.options.length,
     label + ": answer index must point to an available option");
-  assert.equal(typeof question.why, "string", label + ": explanation must be text");
-  assert.ok(question.why.trim().length > 0, label + ": explanation must not be empty");
+  assert.equal(typeof normalized.why, "string", label + ": explanation must be text");
+  assert.ok(normalized.why.trim().length > 0, label + ": explanation must not be empty");
 }
 
 test("grammar lesson bank has unique IDs and complete bilingual teaching content", () => {
