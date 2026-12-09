@@ -57,6 +57,7 @@ test("grammar lesson bank has unique IDs and complete bilingual teaching content
     assert.match(lesson.urdu, /[\u0600-\u06FF]/,
       lesson.id + ": Urdu explanation should contain Urdu/Arabic-script characters");
     assert.ok(Array.isArray(lesson.quiz), lesson.id + ": quiz must be an array");
+    assert.ok(lesson.quiz.length > 0, lesson.id + ": every lesson must include at least one practice question");
     lesson.quiz.forEach((question, questionIndex) =>
       validQuestion(question, lesson.id + " quiz[" + questionIndex + "]"));
   }
