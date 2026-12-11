@@ -5751,8 +5751,43 @@ export const lessons = [
       { q: "Report: 'Please close the window,' she said to Omar.", options: ["She asked Omar close the window.", "She asked Omar to close the window.", "She said Omar that close the window.", "She asked to Omar closing the window."], answer: 1, why: "Requests use ask + object + to-infinitive." },
       { q: "Choose the correct report: 'Do not touch the switch,' the guard said.", options: ["The guard warned us not to touch the switch.", "The guard warned us do not touch the switch.", "The guard said us to not touched the switch.", "The guard asked that we not touching switch."], answer: 0, why: "Negative commands use not to + base verb after the reporting object." }
     ]
+
   },
-];
+  {
+    id: "cleft-sentences-emphasis",
+    title: "Cleft Sentences and Emphasis",
+    subtitle: "Highlight the most important part of a message",
+    urdu: "Cleft Sentence میں ایک سادہ خیال کو دو حصوں میں تقسیم کر کے کسی خاص حصے پر زور دیا جاتا ہے۔ عام ساخت It is/was ... that/who یا What ... is/was ہوتی ہے۔ زور اسی حصے پر آتا ہے جسے اس ساخت میں نمایاں کیا جائے۔",
+    level: "Advanced", duration: "12 min",
+    rule: "A cleft sentence divides one message into a focused element and a relative or complement clause. Common patterns include It is/was + focus + that/who ... and What + clause + is/was + focus. Use who for people where appropriate and that for things or events.",
+    example: "Maya solved the puzzle. → It was Maya who solved the puzzle. / What Maya solved was the puzzle.",
+    extraExamples: ["It was the final chapter that changed my view.", "What the team needs is a clearer plan.", "It is patience that helps a learner improve."],
+    breakdown: [["It was Maya", "Cleft opening and focus", "ابتدائی ساخت اور نمایاں کیا گیا شخص"], ["who solved the puzzle", "Relative clause", "وہ فقرہ جو نمایاں شخص کے بارے میں بتاتا ہے"], ["What the team needs", "Wh-clause", "وہ clause جو مطلوبہ چیز کی نشاندہی کرتا ہے"]],
+    quiz: [
+      { q: "Which sentence places emphasis on Maya?", options: ["Maya solved the puzzle.", "It was Maya who solved the puzzle.", "The puzzle was solving Maya.", "Maya was the puzzle solved."], answer: 1, why: "The It-cleft places Maya in the focus position." },
+      { q: "Complete the cleft: 'What the class needs ___ more practice.'", options: ["are", "is", "were", "have"], answer: 1, why: "The what-clause functions as a singular subject here, so the verb is is." },
+      { q: "Which connector most naturally introduces the focused person in 'It was Sara ___ called first'?", options: ["who", "where", "when", "whose"], answer: 0, why: "Who introduces the relative clause referring to a person." },
+      { q: "What is the main purpose of a cleft sentence?", options: ["To remove the subject", "To emphasise one part of a message", "To change every verb to past tense", "To turn a statement into a question"], answer: 1, why: "Cleft structures organise a sentence so that a chosen element receives special emphasis." }
+    ]
+  },
+  {
+    id: "ellipsis-and-substitution",
+    title: "Ellipsis and Substitution",
+    subtitle: "Avoid unnecessary repetition while keeping meaning clear",
+    urdu: "Ellipsis میں سیاق و سباق سے سمجھ آنے والے الفاظ حذف کر دیے جاتے ہیں۔ Substitution میں بار بار آنے والے لفظ یا فقرے کی جگہ مختصر لفظ، مثلاً one، do یا so استعمال کیا جاتا ہے۔ دونوں طریقے تحریر اور گفتگو کو مختصر اور فطری بناتے ہیں۔",
+    level: "Advanced", duration: "13 min",
+    rule: "Ellipsis leaves out words that are recoverable from the surrounding context. Substitution replaces a repeated noun, verb phrase or clause with a substitute such as one/ones, do, or so. The omitted or replaced meaning must remain clear to the reader or listener.",
+    example: "Would you like tea? I would. / I need a blue folder; the red one is too small.",
+    extraExamples: ["Nadia can play the piano, and her brother can too. (The repeated verb phrase is understood.)", "Some seats are available; choose the ones near the window.", "Will the plan work? I think so."],
+    breakdown: [["I would", "Ellipsis", "سیاق سے سمجھ آنے والا فعل اور باقی حصہ حذف ہے"], ["the red one", "Substitution", "one پہلے مذکور folder کی جگہ آیا ہے"], ["I think so", "Clause substitution", "so پورے سابقہ خیال کی جگہ استعمال ہوا ہے"]],
+    quiz: [
+      { q: "In 'I ordered the small coffee, not the large one', what does one replace?", options: ["coffee", "ordered", "small", "large"], answer: 0, why: "One substitutes for the repeated countable noun coffee." },
+      { q: "Which response uses ellipsis naturally? 'Can you swim?' — 'Yes, I can.'", options: ["Yes, I can swim.", "Yes, I can.", "Yes, swim can.", "Yes, I do swim can."], answer: 1, why: "The main verb phrase swim is understood from the question and need not be repeated." },
+      { q: "In 'Will the guests arrive on time? I hope so', what does so replace?", options: ["The guests", "On time", "The idea that the guests will arrive on time", "The word hope"], answer: 2, why: "So substitutes for the preceding clause or proposition." },
+      { q: "Choose the clearest use of substitution.", options: ["I prefer the green gloves to the brown ones.", "I prefer the green gloves to the brown do.", "I prefer the green gloves to the brown so.", "I prefer the green gloves to the brown are."], answer: 0, why: "Ones replaces the plural countable noun gloves and avoids repeating it." }
+    ]
+  },
+]; 
 
 export const sindhiTranslations = {
   "the-sentence": "Sentence لفظن جو اهڙو مجموعو آهي جيڪو پورو مطلب ڏئي. جملن جا چار قسم آهن: بياني، سوالي، حڪمي ۽ عجب وارا. هر جملي جا ٻه حصا Subject ۽ Predicate هوندا آهن.",
