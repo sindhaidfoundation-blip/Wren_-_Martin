@@ -19,7 +19,7 @@ function dateFromDayNumber(number) {
  * A streak remains current through today or, if today has not been practised,
  * yesterday. Invalid dates are ignored and duplicates count only once.
  */
-export function calculatePracticeStreaks(practiceDates, today) {
+export function calculatePracticeStreaks(practiceDates, today, previousLongestStreak = 0) {
   const todayNumber = dayNumber(today);
   if (todayNumber === null) throw new TypeError("today must be a valid YYYY-MM-DD date");
 
@@ -44,9 +44,11 @@ export function calculatePracticeStreaks(practiceDates, today) {
     cursor -= 1;
   }
 
+  const savedLongest = Number.isSafeInteger(previousLongestStreak) && previousLongestStreak > 0 ? previousLongestStreak : 0;
+
   return {
     currentStreak,
-    longestStreak,
+    longestStreak: Math.max(longestStreak, savedLongest),
     activeDays: days.length,
     lastPracticeDate: days.length ? dateFromDayNumber(days[days.length - 1]) : null
   };
