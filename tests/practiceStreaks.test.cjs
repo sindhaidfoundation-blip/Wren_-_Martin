@@ -53,3 +53,9 @@ test("ignores future-dated records", () => {
   assert.equal(result.activeDays, 1);
   assert.equal(result.lastPracticeDate, "2026-12-04");
 });
+
+test("retains a lifetime best after older dates roll out of recent history", () => {
+  const result = calculatePracticeStreaks(["2026-12-03", "2026-12-04", "2026-12-05"], "2026-12-05", 24);
+  assert.equal(result.currentStreak, 3);
+  assert.equal(result.longestStreak, 24);
+});
