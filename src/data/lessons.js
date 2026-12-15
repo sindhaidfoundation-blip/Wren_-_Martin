@@ -5787,6 +5787,33 @@ export const lessons = [
       { q: "Choose the clearest use of substitution.", options: ["I prefer the green gloves to the brown ones.", "I prefer the green gloves to the brown do.", "I prefer the green gloves to the brown so.", "I prefer the green gloves to the brown are."], answer: 0, why: "Ones replaces the plural countable noun gloves and avoids repeating it." }
     ]
   },
+  {
+    id: "reduced-relative-clauses",
+    title: "Reduced Relative Clauses",
+    subtitle: "Make descriptions concise without losing meaning",
+    urdu: "Reduced relative clause میں relative pronoun اور کبھی helping verb حذف ہو سکتا ہے، مگر صرف اس وقت جب جملے کا مطلب واضح رہے۔ Active معنی میں اکثر present participle (-ing) اور passive معنی میں past participle (V3) استعمال ہوتا ہے۔",
+    level: "Advanced",
+    duration: "10 min",
+    rule: "A reduced relative clause is a shorter form of a relative clause. An active clause can often be reduced to a present participle phrase, while a passive clause can often be reduced to a past participle phrase. Do not remove words when the result changes the intended meaning or leaves the noun unclear.",
+    example: "The students who are waiting outside may enter now. → The students waiting outside may enter now.",
+    extraExamples: [
+      "The documents that were signed yesterday are ready. → The documents signed yesterday are ready.",
+      "A person who works carefully makes fewer avoidable errors. → A person working carefully makes fewer avoidable errors.",
+      "The bridge which was damaged in the storm is closed. → The bridge damaged in the storm is closed."
+    ],
+    breakdown: [
+      ["students who are waiting", "Full relative clause", "یہاں students کام کر رہے ہیں، اس لیے active معنی ہے"],
+      ["students waiting", "Reduced active clause", "Active معنی میں verb کی -ing صورت استعمال ہوئی ہے"],
+      ["documents that were signed", "Full passive relative clause", "Documents پر دستخط کیے گئے، اس لیے passive معنی ہے"],
+      ["documents signed", "Reduced passive clause", "Passive معنی میں past participle استعمال ہوا ہے"]
+    ],
+    quiz: [
+      { q: "Choose the correct reduction: 'The woman who is speaking to the manager is my aunt.'", options: ["The woman speaking to the manager is my aunt.", "The woman spoken to the manager is my aunt.", "The woman speak to the manager is my aunt.", "The woman to speaking to the manager is my aunt."], answer: 0, why: "The woman performs the action, so the active relative clause can be reduced to speaking." },
+      { q: "Which phrase correctly reduces 'the parcel that was delivered this morning'?", options: ["the parcel delivering this morning", "the parcel delivered this morning", "the parcel deliver this morning", "the parcel was delivering this morning"], answer: 1, why: "The parcel receives the action, so the passive past participle delivered is used." },
+      { q: "Which sentence has a correctly reduced relative clause?", options: ["The children playing in the garden are neighbours.", "The children played in the garden are neighbours.", "The children to playing in the garden are neighbours.", "The children are play in the garden are neighbours."], answer: 0, why: "Playing describes children who are doing the action; the -ing phrase modifies the noun." },
+      { q: "When should a relative clause NOT be reduced?", options: ["When the shortened phrase remains clear.", "When an active clause uses a suitable -ing form.", "When the reduction makes the meaning unclear or changes who performs the action.", "When a passive clause uses a suitable past participle."], answer: 2, why: "A reduction is useful only when the shortened structure preserves the intended relationship and remains clear." }
+    ]
+  },
 ]; 
 
 export const sindhiTranslations = {
