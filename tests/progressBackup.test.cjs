@@ -61,6 +61,22 @@ test("rejects unreadable JSON and unsupported future schema versions", () => {
   assert.equal(parseProgressSnapshot({}, lessonIds, questions), null);
 });
 
+test("sanitizes the lifetime best streak as a non-negative safe integer", () => {
+  const valid = parseProgressSnapshot({
+    completed: [],
+    stats: { longestPracticeStreak: 42 }
+  }, lessonIds, questions);
+  assert.equal(valid.stats.longestPracticeStreak, 42);
+
+  for (const invalid of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1, "42", null]) {
+    const restored = parseProgressSnapshot({
+      completed: [],
+      stats: { longestPracticeStreak: invalid }
+    }, lessonIds, questions);
+    assert.equal(restored.stats.longestPracticeStreak, 0);
+  }
+});
+
 test("filters unknown lessons, impossible dates and invalid history records", () => {
   const restored = parseProgressSnapshot({
     completed: ["sentence", "missing", "sentence"],
