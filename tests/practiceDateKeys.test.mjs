@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { isValidPracticeDateKey, normalizePracticeDateKeys } from "../src/utils/practiceDateKeys.mjs";
 
-test("accepts real calendar dates including leap day", () => {
-  assert.equal(isValidPracticeDateKey("2024-02-29"), true);
-  assert.equal(isValidPracticeDateKey("2026-12-17"), true);
+test("accepts real calendar dates including leap day and early four-digit years", () => {
+  for (const value of ["0001-01-01", "0099-12-31", "0100-01-01", "2024-02-29", "2026-12-17"]) {
+    assert.equal(isValidPracticeDateKey(value), true, value);
+  }
 });
 
 test("rejects impossible dates and malformed keys", () => {
