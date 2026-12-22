@@ -176,6 +176,8 @@ function AppContent() {
   const [completed, setCompleted] = useState([]);
   const [stats, setStats] = useState({ quizzesTaken: 0, questionsAnsweredCorrectly: 0, dailySessions: 0, lastPracticeDate: null, dailyPracticeDates: [], quizHistory: [], wrongAnswers: [] });
   const [storageReady, setStorageReady] = useState(false);
+  const [storageWriteFailed, setStorageWriteFailed] = useState(false);
+  const [storageRetryCount, setStorageRetryCount] = useState(0);
   const progressWriteQueue = useRef(Promise.resolve());
   const [quiz, setQuiz] = useState(null);
   const [answers, setAnswers] = useState({});
@@ -298,10 +300,13 @@ function AppContent() {
     progressWriteQueue.current = progressWriteQueue.current
       .catch(() => undefined)
       .then(() => AsyncStorage.setItem(STORAGE_KEY, snapshot))
-      .catch(error => {
-        
+      .then(() => setStorageWriteFailed(false))
+      .catch(() => {
+        // Keep the in-memory session usable, but tell the learner that the
+        // latest progress snapshot could not be saved and allow an explicit retry.
+        setStorageWriteFailed(true);
       });
-  }, [completed, stats, storageReady, isExam, examDeadline, showResult, quiz, answers, examCertificateId]);
+  }, [completed, stats, storageReady, isExam, examDeadline, showResult, quiz, answers, examCertificateId, storageRetryCount]);
   const filteredLessons = useMemo(() => {
     const query = lessonSearch.trim().toLocaleLowerCase();
     return lessons.filter(item => {
@@ -879,7 +884,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
 
   const currentScreen = tab === "Home" ? Home() : tab === "Learn" ? Learn() : tab === "MCQs" ? MCQs() : tab === "Lesson" ? Lesson() : tab === "Quiz" ? Quiz() : tab === "Practice" ? Practice() : Progress();
   const nav = [{ id: "Home", icon: "⌂", label: "Home" }, { id: "Learn", icon: "▤", label: "Learn" }, { id: "Practice", icon: "✦", label: "Practice" }, { id: "Progress", icon: "◔", label: "Progress" }];
-  return <SafeAreaView style={styles.safe}><InterstitialAdManager ref={interstitialRef} /><StatusBar barStyle="light-content" backgroundColor={navy} /><View style={styles.topbar}><View><Text style={styles.brandSmall}>WREN & MARTIN</Text><Text style={styles.brand}>Grammar Master</Text></View>{!isExam ? <TouchableOpacity onPress={() => navigateTo("MCQs")} style={[styles.mcqTopButton, tab === "MCQs" && styles.mcqTopButtonActive]}><Text style={styles.mcqTopButtonText}>MCQs</Text></TouchableOpacity> : null}<View style={styles.avatar}><Text style={styles.avatarText}>G</Text></View></View><View style={styles.screen}>{currentScreen || Home()}</View>{isExam ? null : <View style={styles.bottomNav}>{nav.map(n => <TouchableOpacity key={n.id} onPress={() => resetNavigation(n.id)} style={styles.navItem}><Text style={[styles.navIcon, tab === n.id && styles.navActive]}>{n.icon}</Text><Text style={[styles.navLabel, tab === n.id && styles.navActive]}>{n.label}</Text></TouchableOpacity>)}</View>}</SafeAreaView>;
+  return <SafeAreaView style={styles.safe}><InterstitialAdManager ref={interstitialRef} /><StatusBar barStyle="light-content" backgroundColor={navy} /><View style={styles.topbar}><View><Text style={styles.brandSmall}>WREN & MARTIN</Text><Text style={styles.brand}>Grammar Master</Text></View>{!isExam ? <TouchableOpacity onPress={() => navigateTo("MCQs")} style={[styles.mcqTopButton, tab === "MCQs" && styles.mcqTopButtonActive]}><Text style={styles.mcqTopButtonText}>MCQs</Text></TouchableOpacity> : null}<View style={styles.avatar}><Text style={styles.avatarText}>G</Text></View></View><View style={styles.screen}>{storageWriteFailed ? <View accessibilityRole="alert" style={{ marginHorizontal: 16, marginTop: 8, padding: 12, borderRadius: 10, backgroundColor: "#FFF3E0" }}><Text style={{ color: "#754600", fontWeight: "700" }}>Your latest progress could not be saved.</Text><Text style={{ color: "#754600", marginTop: 3 }}>Keep the app open and try saving again.</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Retry saving learning progress" onPress={() => setStorageRetryCount(value => value + 1)} style={{ alignSelf: "flex-start", marginTop: 8, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 7, backgroundColor: "#754600" }}><Text style={{ color: "#FFFFFF", fontWeight: "700" }}>Retry save</Text></TouchableOpacity></View> : null}{currentScreen || Home()}</View>{isExam ? null : <View style={styles.bottomNav}>{nav.map(n => <TouchableOpacity key={n.id} onPress={() => resetNavigation(n.id)} style={styles.navItem}><Text style={[styles.navIcon, tab === n.id && styles.navActive]}>{n.icon}</Text><Text style={[styles.navLabel, tab === n.id && styles.navActive]}>{n.label}</Text></TouchableOpacity>)}</View>}</SafeAreaView>;
 }
 
 const styles = StyleSheet.create({
