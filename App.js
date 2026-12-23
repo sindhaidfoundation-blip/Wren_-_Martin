@@ -10,6 +10,7 @@ import AdBanner from "./src/components/AdBanner";
 import InterstitialAdManager from "./src/components/InterstitialAdManager";
 import { lessons, dailyQuestions, sindhiTranslations } from "./src/data/lessons";
 import { topicDetails } from "./src/data/topicDetails";
+import { normalizePracticeDateKeys } from "./src/utils/practiceDateKeys.mjs";
 
 const { colors } = theme;
 const navy = colors.navy;
@@ -252,7 +253,7 @@ function AppContent() {
             questionsAnsweredCorrectly: Number(parsed.stats.questionsAnsweredCorrectly) || 0,
             dailySessions: Number(parsed.stats.dailySessions) || 0,
             lastPracticeDate: typeof parsed.stats.lastPracticeDate === "string" ? parsed.stats.lastPracticeDate : null,
-            dailyPracticeDates: Array.isArray(parsed.stats.dailyPracticeDates) ? [...new Set(parsed.stats.dailyPracticeDates.filter(date => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)))].slice(-90) : [],
+            dailyPracticeDates: Array.isArray(parsed.stats.dailyPracticeDates) ? normalizePracticeDateKeys(parsed.stats.dailyPracticeDates) : [],
             quizHistory: Array.isArray(parsed.stats.quizHistory) ? parsed.stats.quizHistory.filter(item => item && typeof item.title === "string" && Number.isFinite(item.correct) && Number.isFinite(item.total)).slice(0, 20) : [],
             wrongAnswers: Array.isArray(parsed.stats.wrongAnswers) ? parsed.stats.wrongAnswers.filter(item => item && typeof item.question === "string" && typeof item.correctAnswer === "string").slice(0, 50) : []
           });
