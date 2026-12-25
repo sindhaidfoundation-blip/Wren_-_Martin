@@ -276,3 +276,38 @@ test("a storage read failure does not block the primary save", async () => {
   await write(next);
   assert.equal(store.get("primary"), next);
 });
+
+
+test("reports a primary save failure and allows the queued writer to recover", async () => {
+  const store = new Map([["primary", serializeProgressSnapshot(validSnapshot(), 1)]]);
+  const errors = [];
+  let failNextPrimaryWrite = true;
+  const storage = {
+    async getItem(key) { return store.get(key) ?? null; },
+    async setItem(key, value) {
+      if (key === "primary" && failNextPrimaryWrite) {
+        failNextPrimaryWrite = false;
+        throw new Error("disk full");
+      }
+      store.set(key, value);
+    }
+  };
+  const write = createProgressBackupWriter(
+    storage,
+    "primary",
+    "backup",
+    lessonIds,
+    questions,
+    error => errors.push(error.message)
+  );
+  const failed = serializeProgressSnapshot(validSnapshot({ completed: ["sentence"] }), 2);
+  const recovered = serializeProgressSnapshot(validSnapshot({ completed: ["nouns"] }), 3);
+
+  await write(failed);
+  assert.deepEqual(errors, ["disk full"]);
+  assert.notEqual(store.get("primary"), failed);
+
+  await write(recovered);
+  assert.equal(store.get("primary"), recovered);
+  assert.deepEqual(errors, ["disk full"]);
+});
