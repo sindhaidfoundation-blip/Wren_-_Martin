@@ -279,7 +279,8 @@ test("a storage read failure does not block the primary save", async () => {
 
 
 test("reports a primary save failure and allows the queued writer to recover", async () => {
-  const store = new Map([["primary", serializeProgressSnapshot(validSnapshot(), 1)]]);
+  const originalPrimary = serializeProgressSnapshot(validSnapshot(), 1);
+  const store = new Map([["primary", originalPrimary]]);
   const errors = [];
   let failNextPrimaryWrite = true;
   const storage = {
@@ -305,6 +306,8 @@ test("reports a primary save failure and allows the queued writer to recover", a
 
   await write(failed);
   assert.deepEqual(errors, ["disk full"]);
+  assert.equal(store.get("primary"), originalPrimary);
+  assert.equal(store.get("backup"), originalPrimary);
   assert.notEqual(store.get("primary"), failed);
 
   await write(recovered);
