@@ -5852,4 +5852,53 @@ export const dailyQuestions = [
   { q: "Choose the correctly punctuated sentence.", options: ["What time is it.", "What time is it?", "What time is it,"], answer: 1, why: "A direct question ends with a question mark." },
   { q: "Identify the conjunction: 'We stayed inside because it rained.'", options: ["inside", "because", "rained"], answer: 1, why: "Because connects the main clause to its reason." },
   { q: "Choose the passive form: 'The chef prepared dinner.'", options: ["Dinner prepared the chef.", "Dinner was prepared by the chef.", "Dinner is prepare by chef."], answer: 1, why: "The object dinner becomes the subject; simple past passive uses was + past participle." }
+
+  {
+    id: "subjunctive-mood",
+    title: "The Subjunctive Mood",
+    subtitle: "Expressing wishes, recommendations, demands and hypothetical situations",
+    urdu: "Subjunctive Mood ایسے جملوں میں استعمال ہوتا ہے جہاں خواہش، مشورہ، ضرورت یا غیر حقیقی صورتِ حال ظاہر کی جائے۔ رسمی انگریزی میں بعض افعال کے بعد بنیادی فعل استعمال ہوتا ہے، جیسے: The teacher suggested that he study. یہاں he کے بعد studies نہیں بلکہ study آتا ہے۔",
+    level: "Intermediate",
+    duration: "10 min",
+    rule: "The subjunctive is used in certain formal clauses after words of recommendation, demand or necessity. In that pattern, use the base form of the verb for every subject: 'They recommended that she arrive early.' It also appears in fixed expressions such as 'If I were you'.",
+    example: "The coach insisted that every player be ready by six.",
+    extraExamples: [
+      "The committee recommended that the rule be reviewed.",
+      "It is essential that each applicant submit the form.",
+      "If I were in your position, I would ask for clarification.",
+      "The doctor suggested that he rest for another day."
+    ],
+    breakdown: [
+      ["The coach", "Subject", "کوچ کے بارے میں بات ہو رہی ہے"],
+      ["insisted", "Reporting verb", "اصرار ظاہر کرنے والا فعل"],
+      ["that every player be ready by six", "Subjunctive clause", "ضرورت یا مطالبہ ظاہر کرنے والا ضمنی جملہ"],
+      ["be", "Base-form subjunctive", "فاعل واحد ہونے کے باوجود بنیادی فعل استعمال ہوا ہے"]
+    ],
+    quiz: [
+      {
+        q: "Choose the correct formal subjunctive construction.",
+        options: ["They requested that he is present.", "They requested that he be present.", "They requested that he was present.", "They requested that he being present."],
+        answer: 1,
+        why: "After a verb of request in this formal pattern, use the base form 'be'."
+      },
+      {
+        q: "Which sentence uses the subjunctive to express a recommendation?",
+        options: ["Mina recommends that Ali studies daily.", "Mina recommends that Ali study daily.", "Mina recommends that Ali studied daily.", "Mina recommends that Ali studying daily."],
+        answer: 1,
+        why: "The recommendation pattern takes the base verb 'study', even with a third-person singular subject."
+      },
+      {
+        q: "Complete the expression: 'If I ___ you, I would check the details.'",
+        options: ["am", "was", "were", "be"],
+        answer: 2,
+        why: "'If I were you' is the conventional subjunctive form for an unreal or hypothetical situation."
+      },
+      {
+        q: "Which phrase commonly introduces a subjunctive clause of necessity?",
+        options: ["It is essential that", "It happened when", "It is certain that", "It seems because"],
+        answer: 0,
+        why: "'It is essential that' commonly introduces a formal clause using the base form, as in 'It is essential that she arrive on time.'"
+      }
+    ]
+  }
 ];
