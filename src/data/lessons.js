@@ -5699,6 +5699,34 @@ export const lessons = [
       { q: "Choose the Past Continuous form.", options: ["They played.", "They had played.", "They were playing.", "They will play."], answer: 2, why: "Past Continuous uses was/were + verb-ing." },
       { q: "Which sentence uses the Past Perfect tense?", options: ["I had finished before noon.", "I finish at noon.", "I was finishing at noon.", "I will finish at noon."], answer: 0, why: "Past Perfect uses had + past participle (V3)." }
     ],
+  },,
+
+  {
+    id: "parallel-structure",
+    title: "Parallel Structure",
+    subtitle: "Keep matching ideas in matching grammatical forms",
+    urdu: "Parallel Structure کا مطلب ہے کہ ایک ہی جملے میں جڑے ہوئے خیالات کو ایک جیسی گرامری شکل میں بیان کیا جائے۔ اگر فہرست میں پہلا لفظ فعل کی -ing شکل میں ہو تو باقی الفاظ بھی اسی شکل میں رکھیں۔ اس سے جملہ متوازن، واضح اور آسانی سے پڑھا جا سکتا ہے۔",
+    level: "Intermediate",
+    duration: "9 min",
+    rule: "Parallel structure means using the same grammatical pattern for ideas that have equal importance in a sentence. Items joined by and or or, and paired constructions such as both…and and not only…but also, should follow matching forms.",
+    example: "Mina enjoys reading, sketching, and cycling.",
+    extraExamples: [
+      "The role requires planning carefully, communicating clearly, and solving problems.",
+      "Our aim is not only to reduce waste but also to save energy.",
+      "He is both patient and dependable.",
+      "The guide explains how to register, how to prepare, and how to submit the form."
+    ],
+    breakdown: [
+      ["reading", "Gerund", "فعل کی -ing شکل؛ فہرست کا پہلا حصہ"],
+      ["sketching", "Gerund", "اسی گرامری شکل میں دوسرا حصہ"],
+      ["cycling", "Gerund", "اسی شکل میں تیسرا حصہ"]
+    ],
+    quiz: [
+      { q: "Choose the sentence with parallel structure.", options: ["She likes swimming, to hike, and cycling.", "She likes swimming, hiking, and cycling.", "She likes to swim, hiking, and to cycle.", "She likes swim, hike, and cycling."], answer: 1, why: "All three items use gerunds: swimming, hiking, and cycling." },
+      { q: "Complete the sentence: The assistant is responsible for greeting visitors, answering calls, and ___.", options: ["to file documents", "filing documents", "documents are filed", "filed documents"], answer: 1, why: "The three responsibilities should use matching -ing forms." },
+      { q: "Which revision makes the pair parallel? 'The course is useful not only for beginners but also ___.'", options: ["for experienced learners", "experienced learners also", "it helps experienced learners", "to experienced learners"], answer: 0, why: "Not only for beginners but also for experienced learners repeats the same prepositional pattern." },
+      { q: "Choose the parallel wording.", options: ["The plan is simple, affordable, and it is reliable.", "The plan is simple, affordable, and reliable.", "The plan is simply, affordable, and reliable.", "The plan is simple, affordability, and reliable."], answer: 1, why: "Simple, affordable, and reliable are all adjectives describing the plan." }
+    ]
   },
 ]; 
 
