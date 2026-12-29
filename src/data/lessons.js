@@ -5699,8 +5699,7 @@ export const lessons = [
       { q: "Choose the Past Continuous form.", options: ["They played.", "They had played.", "They were playing.", "They will play."], answer: 2, why: "Past Continuous uses was/were + verb-ing." },
       { q: "Which sentence uses the Past Perfect tense?", options: ["I had finished before noon.", "I finish at noon.", "I was finishing at noon.", "I will finish at noon."], answer: 0, why: "Past Perfect uses had + past participle (V3)." }
     ],
-  },,
-
+  },
   {
     id: "parallel-structure",
     title: "Parallel Structure",
