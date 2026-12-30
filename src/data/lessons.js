@@ -5700,6 +5700,33 @@ export const lessons = [
       { q: "Which sentence uses the Past Perfect tense?", options: ["I had finished before noon.", "I finish at noon.", "I was finishing at noon.", "I will finish at noon."], answer: 0, why: "Past Perfect uses had + past participle (V3)." }
     ],
   },
+  {
+    id: "cleft-sentences",
+    title: "Cleft Sentences for Emphasis",
+    subtitle: "Highlighting the most important part of a message",
+    urdu: "Cleft Sentence ایسی جملے کی ساخت ہے جس میں کسی خاص حصے پر زور دینے کے لیے عام جملے کو دو حصوں میں بیان کیا جاتا ہے۔ عام ساخت It is/was ... that/who یا What ... is/was ہوتی ہے۔",
+    level: "Advanced",
+    duration: "10 min",
+    rule: "A cleft sentence divides a message into two clauses to place special focus on one element. Common patterns include It is/was + focused element + that/who-clause and What + clause + is/was + focused element.",
+    example: "It was the final paragraph that confused the readers.",
+    extraExamples: [
+      "It was Maya who organised the study group.",
+      "What we need is a clearer explanation.",
+      "It is patience that helps a learner improve.",
+      "What surprised me was the quick response."
+    ],
+    breakdown: [
+      ["It was", "Cleft opening", "زور دینے والی ساخت کا آغاز"],
+      ["the final paragraph", "Focused element", "وہ حصہ جس پر خاص زور دیا گیا"],
+      ["that confused the readers", "Relative clause", "باقی معلومات جو focused حصے کو واضح کرتی ہیں"]
+    ],
+    quiz: [
+      { q: "Which sentence places emphasis on Maya?", options: ["Maya organised the study group.", "It was Maya who organised the study group.", "The study group organised Maya.", "Maya was organising."], answer: 1, why: "The It was ... who pattern places the focused person, Maya, in a prominent position." },
+      { q: "Complete the cleft sentence: 'What we need ___ more time.'", options: ["are", "is", "were", "have"], answer: 1, why: "The what-clause functions as a singular subject here, so the linking verb is is." },
+      { q: "Which part is emphasised in 'It was yesterday that the parcel arrived'?", options: ["the parcel", "arrived", "yesterday", "it"], answer: 2, why: "The focused element between It was and that is yesterday, so the sentence highlights time." },
+      { q: "Choose the correct cleft form to emphasise the reason.", options: ["It was because the road was closed that we arrived late.", "Because the road was closed we late.", "It because was the road closed.", "That we arrived late because."], answer: 0, why: "The It was ... that construction places the reason in the focused position and keeps the clause complete." }
+    ]
+  },
 ]; 
 
 export const sindhiTranslations = {
