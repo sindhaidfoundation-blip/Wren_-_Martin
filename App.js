@@ -10,6 +10,7 @@ import AdBanner from "./src/components/AdBanner";
 import InterstitialAdManager from "./src/components/InterstitialAdManager";
 import { lessons, dailyQuestions, sindhiTranslations } from "./src/data/lessons";
 import { topicDetails } from "./src/data/topicDetails";
+import { createProgressBackupWriter, selectProgressSnapshot, serializeProgressSnapshot } from "./src/utils/progressBackup";
 
 const { colors } = theme;
 const navy = colors.navy;
@@ -19,6 +20,7 @@ const gold = colors.gold;
 const bg = colors.background;
 const green = colors.green;
 const STORAGE_KEY = "@wren-martin-grammar-master/progress-v1";
+const BACKUP_STORAGE_KEY = STORAGE_KEY + "/backup-v1";
 function localDateKey() {
   const date = new Date();
   const year = date.getFullYear();
@@ -43,6 +45,13 @@ function Header({ eyebrow, title, subtitle }) {
   return <View style={styles.header}><Text style={styles.eyebrow}>{eyebrow}</Text><Text style={styles.headerTitle}>{title}</Text>{subtitle ? <Text style={styles.headerSub}>{subtitle}</Text> : null}</View>;
 }
 const fullCourseQuestions = lessons.flatMap(lesson => (lesson.quiz || []).map(question => ({ ...question, lessonTitle: lesson.title, lessonId: lesson.id })));
+const writeProgressSnapshot = createProgressBackupWriter(
+  AsyncStorage,
+  STORAGE_KEY,
+  BACKUP_STORAGE_KEY,
+  lessons.map(item => item.id),
+  fullCourseQuestions
+);
 
 function buildTopicQuestions(lesson) {
   const questions = (lesson.quiz || []).slice(0, 5).map(question => ({ ...question }));
@@ -176,7 +185,8 @@ function AppContent() {
   const [completed, setCompleted] = useState([]);
   const [stats, setStats] = useState({ quizzesTaken: 0, questionsAnsweredCorrectly: 0, dailySessions: 0, lastPracticeDate: null, dailyPracticeDates: [], quizHistory: [], wrongAnswers: [] });
   const [storageReady, setStorageReady] = useState(false);
-  const progressWriteQueue = useRef(Promise.resolve());
+  const [storageWriteEnabled, setStorageWriteEnabled] = useState(false);
+  const [storageRecoveryNotice, setStorageRecoveryNotice] = useState("");
   const [quiz, setQuiz] = useState(null);
   const [answers, setAnswers] = useState({});
   const [dailyDone, setDailyDone] = useState(false);
@@ -218,48 +228,48 @@ function AppContent() {
     let active = true;
     async function loadProgress() {
       try {
-        const saved = await AsyncStorage.getItem(STORAGE_KEY);
-        if (!active || !saved) return;
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed.completed)) setCompleted(parsed.completed.filter(id => lessons.some(item => item.id === id)));
-        const savedExam = parsed.examSession;
-        if (savedExam && Number.isFinite(savedExam.deadline) && savedExam.totalQuestions === fullCourseQuestions.length) {
-          const restoredAnswers = {};
-          if (savedExam.answers && typeof savedExam.answers === "object" && !Array.isArray(savedExam.answers)) {
-            Object.keys(savedExam.answers).forEach(key => {
-              const index = Number(key);
-              const answer = savedExam.answers[key];
-              if (Number.isInteger(index) && index >= 0 && index < fullCourseQuestions.length && Number.isInteger(answer) && answer >= 0 && answer < fullCourseQuestions[index].options.length) restoredAnswers[index] = answer;
-            });
+        const [saved, backup] = await Promise.all([
+          AsyncStorage.getItem(STORAGE_KEY),
+          AsyncStorage.getItem(BACKUP_STORAGE_KEY)
+        ]);
+        if (!active) return;
+
+        const restored = selectProgressSnapshot(saved, backup, lessons.map(item => item.id), fullCourseQuestions);
+        if (restored) {
+          const parsed = restored.data;
+          setStorageWriteEnabled(true);
+          if (restored.source === "backup") {
+            setStorageRecoveryNotice("Your previous valid progress was recovered. The newest saved copy could not be read.");
           }
-          setSelected(null);
-          setIsExam(true);
-          setQuiz(fullCourseQuestions);
-          setAnswers(restoredAnswers);
-          setShowResult(false);
-          setQuizRecorded(false);
-    quizSubmitLockRef.current = false;
-          setQuizNotice("Your saved exam has been restored.");
-          setExamDeadline(savedExam.deadline);
-          setExamRemaining(Math.max(0, Math.ceil((savedExam.deadline - Date.now()) / 1000)));
-          setExamExpired(false);
-          setExamCertificateId(typeof savedExam.certificateId === "string" ? savedExam.certificateId : createCertificateId());
-          resetNavigation("Quiz");
-        }
-        if (parsed.stats && typeof parsed.stats === "object") {
-          setStats({
-            quizzesTaken: Number(parsed.stats.quizzesTaken) || 0,
-            questionsAnsweredCorrectly: Number(parsed.stats.questionsAnsweredCorrectly) || 0,
-            dailySessions: Number(parsed.stats.dailySessions) || 0,
-            lastPracticeDate: typeof parsed.stats.lastPracticeDate === "string" ? parsed.stats.lastPracticeDate : null,
-            dailyPracticeDates: Array.isArray(parsed.stats.dailyPracticeDates) ? [...new Set(parsed.stats.dailyPracticeDates.filter(date => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)))].slice(-90) : [],
-            quizHistory: Array.isArray(parsed.stats.quizHistory) ? parsed.stats.quizHistory.filter(item => item && typeof item.title === "string" && Number.isFinite(item.correct) && Number.isFinite(item.total)).slice(0, 20) : [],
-            wrongAnswers: Array.isArray(parsed.stats.wrongAnswers) ? parsed.stats.wrongAnswers.filter(item => item && typeof item.question === "string" && typeof item.correctAnswer === "string").slice(0, 50) : []
-          });
+          setCompleted(parsed.completed);
+          setStats(parsed.stats);
           setDailyDone(parsed.stats.lastPracticeDate === localDateKey());
+
+          const savedExam = parsed.examSession;
+          if (savedExam) {
+            setSelected(null);
+            setIsExam(true);
+            setQuiz(savedExam.questions);
+            setAnswers(savedExam.answers);
+            setShowResult(false);
+            setQuizRecorded(false);
+            quizSubmitLockRef.current = false;
+            setQuizNotice("Your saved exam has been restored.");
+            setExamDeadline(savedExam.deadline);
+            setExamRemaining(Math.max(0, Math.ceil((savedExam.deadline - Date.now()) / 1000)));
+            setExamExpired(false);
+            setExamCertificateId(savedExam.certificateId || createCertificateId());
+            resetNavigation("Quiz");
+          }
+        } else if (!saved && !backup) {
+          // A fresh installation can safely start writing its first snapshot.
+          setStorageWriteEnabled(true);
+        } else {
+          // Keep unreadable copies untouched until the learner creates new progress.
+          setStorageRecoveryNotice("Neither saved copy could be read. Your existing files have been left untouched; new progress will be saved after your next completed lesson, quiz or exam.");
         }
       } catch (error) {
-        
+        setStorageRecoveryNotice("Saved progress could not be checked. It has been left untouched for now.");
       } finally {
         if (active) setStorageReady(true);
       }
@@ -285,23 +295,18 @@ function AppContent() {
   }, [examExpired]);
 
   useEffect(() => {
-    if (!storageReady) return;
+    if (!storageReady || !storageWriteEnabled) return;
     const examSession = isExam && examDeadline && !showResult && quiz ? {
       deadline: examDeadline,
       answers,
+      questions: quiz,
       totalQuestions: quiz.length,
       certificateId: examCertificateId
     } : null;
-    // Serialize snapshots so a slower older write cannot overwrite newer progress.
     // Keep the learner name in memory only; never persist it with learning progress.
-    const snapshot = JSON.stringify({ completed, stats, examSession });
-    progressWriteQueue.current = progressWriteQueue.current
-      .catch(() => undefined)
-      .then(() => AsyncStorage.setItem(STORAGE_KEY, snapshot))
-      .catch(error => {
-        
-      });
-  }, [completed, stats, storageReady, isExam, examDeadline, showResult, quiz, answers, examCertificateId]);
+    const snapshot = serializeProgressSnapshot({ completed, stats, examSession });
+    writeProgressSnapshot(snapshot);
+  }, [completed, stats, storageReady, storageWriteEnabled, isExam, examDeadline, showResult, quiz, answers, examCertificateId]);
   const filteredLessons = useMemo(() => {
     const query = lessonSearch.trim().toLocaleLowerCase();
     return lessons.filter(item => {
@@ -377,6 +382,7 @@ function AppContent() {
     navigateTo("Quiz");
   }
   function startExam() {
+    setStorageWriteEnabled(true);
     const questions = fullCourseQuestions;
     setIsMistakePractice(false);
     setSelected(null);
@@ -396,7 +402,10 @@ function AppContent() {
     navigateTo("Quiz");
   }
   function finishLesson() {
-    if (selected && !completed.includes(selected.id)) setCompleted(old => [...old, selected.id]);
+    if (selected && !completed.includes(selected.id)) {
+      setStorageWriteEnabled(true);
+      setCompleted(old => [...old, selected.id]);
+    }
     resetNavigation("Learn");
     setSelected(null);
     lessonExitCountForAd.current += 1;
@@ -488,6 +497,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
 
   function submitQuiz(force = false, confirmed = false) {
     if (!quiz || quizRecorded || showResult || quizSubmitLockRef.current) return;
+    setStorageWriteEnabled(true);
     const total = quiz.length;
     const unanswered = total - Object.keys(answers).length;
     if (!force && isExam && unanswered > 0 && !confirmed) {
@@ -861,6 +871,7 @@ h1 { font-family: Georgia, serif; font-size: 38px; margin: 22px 0 12px; color: #
     return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       <AdBanner placement="home" />
       <Header eyebrow="YOUR LEARNING JOURNEY" title="Your progress" subtitle="Every lesson brings you closer to confident English." />
+      {storageRecoveryNotice ? <View style={styles.progressCard}><Text style={styles.panelLabel}>SAVED PROGRESS</Text><Text style={styles.cardSub}>{storageRecoveryNotice}</Text></View> : null}
       <View style={styles.statsGrid}><View style={styles.statCard}><Text style={styles.statNumber}>{completed.length}</Text><Text style={styles.statLabel}>LESSONS DONE</Text></View><View style={styles.statCard}><Text style={styles.statNumber}>{lessons.length - completed.length}</Text><Text style={styles.statLabel}>REMAINING</Text></View></View>
       <View style={styles.statsGrid}><View style={styles.statCard}><Text style={styles.statNumber}>{stats.quizzesTaken}</Text><Text style={styles.statLabel}>QUIZ ATTEMPTS</Text></View><View style={styles.statCard}><Text style={styles.statNumber}>{stats.questionsAnsweredCorrectly}</Text><Text style={styles.statLabel}>CORRECT ANSWERS</Text></View></View>
       <View style={styles.progressCard}><Text style={styles.panelLabel}>DAILY PRACTICE</Text><View style={styles.streakHeader}><View><Text style={styles.progressBig}>{currentStreak}</Text><Text style={styles.cardSub}>Day current streak</Text></View><View style={styles.activeDays}><Text style={styles.activeDaysNumber}>{practiceDates.size}</Text><Text style={styles.activeDaysLabel}>ACTIVE DAYS</Text></View></View><Text style={styles.cardSub}>{stats.dailySessions} practice sessions completed</Text><Text style={styles.weekLabel}>LAST 7 DAYS</Text><View style={styles.weekRow}>{weeklyActivity.map(day => <View key={day.key} style={styles.weekDay}><View style={[styles.weekDot, day.active && styles.weekDotActive, day.today && styles.weekDotToday]}><Text style={[styles.weekCheck, day.active && styles.weekCheckActive]}>{day.active ? "✓" : "·"}</Text></View><Text style={[styles.weekDayLabel, day.today && styles.weekDayToday]}>{day.label}</Text></View>)}</View></View>
