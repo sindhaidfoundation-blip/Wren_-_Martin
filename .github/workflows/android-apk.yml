@@ -188,7 +188,7 @@ jobs:
           disable-animations: true
           script: |
             adb install -r app/app-release.apk
-            adb logcat -c
+            adb logcat -c || true
             adb shell monkey -p com.grammar.master.wrenmartin 1
             sleep 45
             test -n "$(adb shell pidof com.grammar.master.wrenmartin)"
