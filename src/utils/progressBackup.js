@@ -21,6 +21,7 @@ function createEmptyStats() {
     dailySessions: 0,
     lastPracticeDate: null,
     dailyPracticeDates: [],
+    longestPracticeStreak: 0,
     quizHistory: [],
     wrongAnswers: []
   };
@@ -115,6 +116,7 @@ function sanitizeStats(raw, validLessonIds) {
       "dailySessions",
       "lastPracticeDate",
       "dailyPracticeDates",
+      "longestPracticeStreak",
       "quizHistory",
       "wrongAnswers"
     ].includes(key)) {
@@ -129,6 +131,7 @@ function sanitizeStats(raw, validLessonIds) {
     dailySessions: nonNegativeInteger(raw.dailySessions),
     lastPracticeDate: isDateKey(raw.lastPracticeDate) ? raw.lastPracticeDate : null,
     dailyPracticeDates,
+    longestPracticeStreak: nonNegativeInteger(raw.longestPracticeStreak),
     quizHistory,
     wrongAnswers
   };
